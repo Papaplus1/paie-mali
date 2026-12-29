@@ -89,6 +89,17 @@ CREATE TABLE IF NOT EXISTS taux (
     description TEXT
 );
 
+CREATE TABLE IF NOT EXISTS utilisateurs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entreprise_id INTEGER NOT NULL,
+    email TEXT UNIQUE NOT NULL,
+    mot_de_passe TEXT NOT NULL,
+    nom TEXT,
+    role TEXT DEFAULT 'comptable',
+    date_creation TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (entreprise_id) REFERENCES entreprises(id)
+);
+
 -- ============================================
 -- DONNÉES INITIALES
 -- ============================================
