@@ -107,8 +107,54 @@
                 document.getElementById('message').textContent = data.error;
             }
         }
+        function afficherOubli() {
+            document.getElementById('modal-oublie').classList.remove('hidden');
+            document.getElementById('modal-oublie').classList.add('flex');
+        }
+
+        function fermerModale(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        async function demanderCode() {
+            const email = document.getElementById('oublie-email').value;
+            if (!email) { alert('Entrez votre email'); return; }
+
+            const res = await fetch('/api/auth/mot-de-passe-oublie', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Code généré : ' + data.code + '\n(En attendant l\'email, notez ce code)');
+                document.getElementById('oublie-etape2').style.display = 'block';
+            } else {
+                alert(data.error || 'Erreur');
+            }
+        }
+
+        async function reinitialiserMdp() {
+            const email = document.getElementById('oublie-email').value;
+            const code = document.getElementById('oublie-code').value;
+            const nouveau_mdp = document.getElementById('oublie-mdp').value;
+
+            const res = await fetch('/api/auth/reinitialiser', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, code, nouveau_mdp })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Mot de passe réinitialisé !');
+                fermerModale('modal-oublie');
+            } else {
+                alert(data.error || 'Erreur');
+            }
+        }
     </script>
-        <script>
+    <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js').then(() => {
                 console.log('✅ Service Worker enregistré');
@@ -117,5 +163,19 @@
             });
         }
     </script>
+    <!-- Modale : Mot de passe oublié -->
+    <div id="modal-oublie" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h3 class="text-xl font-bold mb-4">Mot de passe oublié</h3>
+            <input id="oublie-email" type="email" placeholder="Votre email" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <button onclick="demanderCode()" class="w-full bg-teal-700 text-white py-2 rounded-lg font-medium mb-3">Envoyer le code</button>
+            <div id="oublie-etape2" style="display:none;">
+                <input id="oublie-code" placeholder="Code à 6 chiffres" class="w-full border rounded-lg px-3 py-2 mb-3">
+                <input id="oublie-mdp" type="password" placeholder="Nouveau mot de passe" class="w-full border rounded-lg px-3 py-2 mb-3">
+                <button onclick="reinitialiserMdp()" class="w-full bg-teal-700 text-white py-2 rounded-lg font-medium">Réinitialiser</button>
+            </div>
+            <button onclick="fermerModale('modal-oublie')" class="w-full text-slate-500 text-sm mt-3">Annuler</button>
+        </div>
+    </div>
 </body>
 </html>
