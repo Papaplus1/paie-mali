@@ -189,10 +189,14 @@
 
         async function ouvrirEntreprise(id, nom) {
             entrepriseActive = { id, nom };
-            document.getElementById('nom-entreprise').textContent = nom;
             document.getElementById('section-employes').style.display = 'block';
             document.getElementById('section-resultats').style.display = 'none';
-            document.getElementById('nav-entreprise').textContent = nom;
+
+            const nomEntrepriseEl = document.getElementById('nom-entreprise');
+            if (nomEntrepriseEl) nomEntrepriseEl.textContent = nom;
+
+            const navEntrepriseEl = document.getElementById('nav-entreprise');
+            if (navEntrepriseEl) navEntrepriseEl.textContent = nom;
 
             const div = document.getElementById('liste-employes');
             let employes = [];
