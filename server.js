@@ -172,6 +172,43 @@ app.post('/api/utilisateurs', requireAuth, async (req, res) => {
     }
 });
 
+// Demander un code
+app.post('/api/auth/mot-de-passe-oublie', (req, res) => {
+    const { email } = req.body;
+    const user = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email)
+        || db.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(email);
+    if (!user) return res.status(404).json({ error: 'Email introuvable' });
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expire = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+
+    db.prepare('DELETE FROM reinitialisations WHERE email = ?').run(email);
+    db.prepare('INSERT INTO reinitialisations (email, code, expire_at) VALUES (?, ?, ?)').run(email, code, expire);
+
+    // En attendant l'email/WhatsApp, on renvoie le code (à retirer en production)
+    res.json({ message: 'Code généré', code });
+});
+
+// Réinitialiser
+app.post('/api/auth/reinitialiser', async (req, res) => {
+    const { email, code, nouveau_mdp } = req.body;
+    const row = db.prepare('SELECT * FROM reinitialisations WHERE email = ? AND code = ?').get(email, code);
+    if (!row) return res.status(400).json({ error: 'Code invalide' });
+    if (new Date(row.expire_at) < new Date()) return res.status(400).json({ error: 'Code expiré' });
+
+    const hash = await bcrypt.hash(nouveau_mdp, 10);
+
+    const e = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email);
+    if (e) {
+        db.prepare('UPDATE entreprises SET mot_de_passe = ? WHERE id = ?').run(hash, e.id);
+    } else {
+        db.prepare('UPDATE utilisateurs SET mot_de_passe = ? WHERE email = ?').run(hash, email);
+    }
+
+    db.prepare('DELETE FROM reinitialisations WHERE email = ?').run(email);
+    res.json({ message: 'Mot de passe réinitialisé' });
+});
+
 // Déconnexion
 app.post('/api/auth/deconnexion', (req, res) => {
     req.session.destroy();

@@ -100,6 +100,13 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     FOREIGN KEY (entreprise_id) REFERENCES entreprises(id)
 );
 
+CREATE TABLE IF NOT EXISTS reinitialisations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    code TEXT NOT NULL,
+    expire_at TEXT NOT NULL
+);
+
 -- ============================================
 -- DONNÉES INITIALES
 -- ============================================
