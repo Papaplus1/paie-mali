@@ -222,12 +222,13 @@
             }
 
             div.innerHTML = employes.map(e => `
-                <div class="flex justify-between items-center py-3 border-b last:border-0">
+                <div onclick="ouvrirFichePaiement(${e.id}, '${e.prenom} ${e.nom}', ${e.salaire_base})" 
+                    class="flex justify-between items-center py-3 border-b last:border-0 cursor-pointer hover:bg-slate-50 transition">
                     <div>
                         <div class="font-semibold text-slate-800">${e.prenom} ${e.nom}</div>
-                        <div class="text-sm text-gray-500">${e.situation_familiale}, ${e.nombre_enfants} enfant(s)</div>
+                        <div class="text-sm text-slate-500">${e.situation_familiale}, ${e.nombre_enfants} enfant(s)</div>
                     </div>
-                    <div class="font-mono font-semibold text-teal-800">${e.salaire_base.toLocaleString('fr-FR')} FCFA</div>
+                    <div class="font-mono font-semibold text-brand">${e.salaire_base.toLocaleString('fr-FR')} FCFA</div>
                 </div>
             `).join('');
             chargerHistorique();
@@ -481,38 +482,75 @@
                 </div>
             `;
         }
-        async function ouvrirParametres() {
-    const res = await fetch('/api/entreprises');
-    const entreprises = await res.json();
-    if (entreprises.length > 0) {
-        const e = entreprises[0];
-        document.getElementById('param-nif').value = e.nif || '';
-        document.getElementById('param-adresse').value = e.adresse || '';
-        document.getElementById('param-telephone').value = e.telephone || '';
-    }
-    document.getElementById('modal-parametres').classList.remove('hidden');
-    document.getElementById('modal-parametres').classList.add('flex');
-}
+        let paieActiveId = null;
+        let salarieEnCours = null;
+        let detailIdEnCours = null;
 
-async function sauvegarderParametres() {
-    const nif = document.getElementById('param-nif').value;
-    const adresse = document.getElementById('param-adresse').value;
-    const telephone = document.getElementById('param-telephone').value;
+        async function ouvrirFichePaiement(employeId, nomComplet, salaireBrut) {
+            if (!paieActiveId) {
+                alert("Veuillez d'abord lancer ou ouvrir une paie pour ce mois.");
+                return;
+            }
 
-    const res = await fetch('/api/entreprises/moi', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nif, adresse, telephone })
-    });
+            // Récupérer les détails de la paie active pour trouver le detailId de cet employé
+            const res = await fetch(`/api/paies/${paieActiveId}`);
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'Erreur'); return; }
 
-    if (res.ok) {
-        fermerModale('modal-parametres');
-        alert('Paramètres enregistrés');
-    } else {
-        alert('Erreur lors de l\'enregistrement');
-    }
-}
+            // Trouver le détail correspondant à cet employé
+            // On suppose que data.details contient les infos avec employe_id ou qu'on peut faire le lien via le nom
+            const detail = data.details.find(d => d.employe === nomComplet);
+            if (!detail) {
+                alert("Cet employé n'est pas dans la paie active. Lancez d'abord la paie.");
+                return;
+            }
+
+            salarieEnCours = { employeId, nomComplet };
+            detailIdEnCours = detail.id;
+
+            document.getElementById('paiement-nom').textContent = nomComplet;
+            document.getElementById('paiement-brut').textContent = salaireBrut.toLocaleString('fr-FR');
+            document.getElementById('modal-paiement').classList.remove('hidden');
+            document.getElementById('modal-paiement').classList.add('flex');
+        }
+
+        async function confirmerPaiement(mode) {
+            if (!detailIdEnCours || !paieActiveId) return;
+
+            const res = await fetch(`/api/details-paie/${detailIdEnCours}/payer`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode_paiement: mode })
+            });
+
+            if (res.ok) {
+                fermerModale('modal-paiement');
+                await afficherPaie(paieActiveId);
+            } else {
+                alert('Erreur lors du paiement');
+            }
+        }
+
+        async function sauvegarderParametres() {
+            const nif = document.getElementById('param-nif').value;
+            const adresse = document.getElementById('param-adresse').value;
+            const telephone = document.getElementById('param-telephone').value;
+
+            const res = await fetch('/api/entreprises/moi', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nif, adresse, telephone })
+            });
+
+            if (res.ok) {
+                fermerModale('modal-parametres');
+                alert('Paramètres enregistrés');
+            } else {
+                alert('Erreur lors de l\'enregistrement');
+            }
+        }
         async function afficherPaie(paieId) {
+            paieActiveId = paieId;
             const div = document.getElementById('resultats-paie');
             let data = null;
 
@@ -609,5 +647,22 @@ async function sauvegarderParametres() {
             });
         }
     </script>
+    <!-- Modale : Paiement salarié -->
+    <div id="modal-paiement" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h3 class="text-xl font-bold mb-2" id="paiement-nom">Paiement</h3>
+            <p class="text-sm text-slate-500 mb-4">Salaire brut : <span id="paiement-brut" class="font-mono"></span> FCFA</p>
+            
+            <div class="space-y-2">
+                <button onclick="confirmerPaiement('espèces')" class="w-full bg-amber-50 text-amber-800 border border-amber-200 py-2 rounded-lg text-sm font-medium">💵 Espèces</button>
+                <button onclick="confirmerPaiement('orange_money')" class="w-full bg-orange-50 text-orange-800 border border-orange-200 py-2 rounded-lg text-sm font-medium">📱 Orange Money</button>
+                <button onclick="confirmerPaiement('wave')" class="w-full bg-indigo-50 text-indigo-800 border border-indigo-200 py-2 rounded-lg text-sm font-medium">🌊 Wave</button>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+                <button onclick="fermerModale('modal-paiement')" class="px-4 py-2 text-slate-600 text-sm">Annuler</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
