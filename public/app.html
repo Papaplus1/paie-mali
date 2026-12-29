@@ -11,14 +11,29 @@
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; }
     </style>
+    <style>
+    @media (max-width: 639px) {
+        .logo-text { display: none !important; }
+    }
+</style>
+    <style>
+    @media (max-width: 639px) {
+        .logo-text { display: none !important; }
+        .nav-links { display: none; }
+        .nav-mobile { display: flex; }
+    }
+    @media (min-width: 640px) {
+        .nav-mobile { display: none; }
+    }
+</style>
 </head>
 <body class="bg-gray-50 min-h-screen">
 <div id="offline-banner" class="hidden bg-amber-100 text-amber-800 text-center text-xs py-1">
     ⚠️ Vous êtes hors ligne. Les modifications seront synchronisées dès le retour du réseau.
 </div>
     <!-- Barre de navigation -->
-<nav class="bg-[#0F766E] text-white px-6 py-4 flex justify-between items-center shadow-sm">
-    <a href="/" class="flex items-center gap-2">
+    <nav class="bg-[#0F766E] text-white px-4 py-3 flex justify-between items-center shadow-sm">
+        <a href="/" class="flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" class="w-12 h-12">
                 <defs>
                     <linearGradient id="logo-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
@@ -33,20 +48,12 @@
                 <path d="M30 26L32 28L36 23" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span class="logo-text text-xl font-bold text-brand">Paie Mali</span>
-    </a>
-        <div class="flex items-center gap-4">
-            <span class="text-sm opacity-80">Tableau de bord</span>
-            <button onclick="deconnexion()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
-                Déconnexion
-            </button>
-            <button onclick="ouvrirParametres()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
-    ⚙️ Paramètres
-            </button>
-        </div>
-        <button onclick="afficherSectionImpots()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
-    Impôts DGI
-        </button>
-    </nav>
+        </a>
+        <div class="flex items-center gap-2">
+        <button onclick="ouvrirParametres()" class="text-xs bg-teal-700 hover:bg-teal-600 px-2 py-1 rounded" title="Paramètres">⚙️</button>
+        <button onclick="deconnexion()" class="text-xs bg-teal-700 hover:bg-teal-600 px-2 py-1 rounded">Déconnexion</button>
+    </div>
+</nav>
 
     <div class="max-w-5xl mx-auto p-6">
 
@@ -93,8 +100,8 @@
                 <option value="2027">2027</option>
             </select>
 
-            <button onclick="lancerPaie()" class="bg-[#0F766E] hover:bg-teal-800 text-white px-5 py-2 rounded-lg font-medium">
-                🚀 Lancer la paie du mois
+            <button onclick="lancerPaie()" class="bg-[#0F766E] hover:bg-teal-800 text-white px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap">
+    🚀 Lancer la paie
             </button>
             </div>
         </section>
