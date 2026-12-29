@@ -492,6 +492,55 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// ============================================
+// ÉTAT DES IMPÔTS (ITS) POUR LA DGI
+// ============================================
+
+app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
+    try {
+        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?')
+            .get(req.params.paieId, req.session.entrepriseId);
+        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
+
+        const entreprise = db.prepare('SELECT nom, nif, adresse, telephone FROM entreprises WHERE id = ?')
+            .get(req.session.entrepriseId);
+
+        const details = db.prepare(`
+            SELECT d.its, e.nom, e.prenom
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            WHERE d.paie_id = ?
+        `).all(req.params.paieId);
+
+        const totalITS = details.reduce((sum, d) => sum + (d.its || 0), 0);
+
+        // Date limite : le 15 du mois suivant
+        const moisSuivant = new Date(paie.annee, new Date(Date.parse(paie.mois + ' 1, ' + paie.annee)).getMonth() + 1, 15);
+        const dateLimite = moisSuivant.toLocaleDateString('fr-FR');
+
+        res.json({
+            entreprise,
+            paie: { mois: paie.mois, annee: paie.annee },
+            details: details.map(d => ({
+                employe: `${d.prenom} ${d.nom}`,
+                its: d.its
+            })),
+            totalITS,
+            dateLimite,
+            compteDGI: {
+                banque: 'BMS SA (Banque Malienne de Solidarité)',
+                codeBanque: 'ML102',
+                codeGuichet: '01001',
+                numeroCompte: '061291003001',
+                rib: '14',
+                iban: 'ML102 01001 061291003001-14',
+                intitule: 'COMPTE TELEPAIEMENT IMPOTS DROITS ET TAXES PAR VOIE ELECTRONIQUE'
+            }
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 
 // ============================================
 // 5. DÉMARRAGE
