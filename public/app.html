@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paie Mali — Tableau de bord</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <!-- Barre de navigation -->
+    <nav class="bg-teal-800 text-white px-6 py-4 flex justify-between items-center">
+        <div class="font-bold text-xl">🇲🇱 Paie Mali</div>
+        <div class="flex items-center gap-4">
+            <span class="text-sm opacity-80">Tableau de bord</span>
+            <button onclick="deconnexion()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
+                Déconnexion
+            </button>
+        </div>
+    </nav>
+
+    <div class="max-w-5xl mx-auto p-6">
+
+        <!-- Section 1 : Entreprises -->
+        <section class="mb-10" style="display:none;">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">🏢 Entreprises</h2>
+                <button onclick="afficherFormulaireEntreprise()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                    + Nouvelle entreprise
+                </button>
+            </div>
+            <div id="liste-entreprises" class="bg-white rounded-xl shadow-sm p-4">
+                <p class="text-gray-400 text-sm">Chargement...</p>
+            </div>
+        </section>
+
+        <!-- Section 2 : Employés -->
+        <section class="mb-10" id="section-employes" style="display:none;">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">👥 Employés — <span id="nom-entreprise"></span></h2>
+                <button onclick="afficherFormulaireEmploye()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-sm font-medium">
+                    + Ajouter un employé
+                </button>
+            </div>
+            <div id="liste-employes" class="bg-white rounded-xl shadow-sm p-4"></div>
+            <div class="mt-4 flex items-center gap-3">
+            <select id="paie-mois" class="border rounded-lg px-3 py-2 text-sm">
+                <option value="Janvier">Janvier</option>
+                <option value="Février">Février</option>
+                <option value="Mars">Mars</option>
+                <option value="Avril">Avril</option>
+                <option value="Mai">Mai</option>
+                <option value="Juin">Juin</option>
+                <option value="Juillet">Juillet</option>
+                <option value="Août">Août</option>
+                <option value="Septembre">Septembre</option>
+                <option value="Octobre">Octobre</option>
+                <option value="Novembre">Novembre</option>
+                <option value="Décembre">Décembre</option>
+            </select>
+
+            <select id="paie-annee" class="border rounded-lg px-3 py-2 text-sm">
+                <option value="2026">2026</option>
+                <option value="2027">2027</option>
+            </select>
+
+            <button onclick="lancerPaie()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded-lg font-medium">
+                🚀 Lancer la paie du mois
+            </button>
+            </div>
+        </section>
+
+        <!-- Section 3 : Résultats de paie -->
+        <section id="section-resultats" style="display:none;" class="mb-10">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">📄 Résultats de paie</h2>
+            <div id="resultats-paie" class="bg-white rounded-xl shadow-sm p-4"></div>
+
+            <div class="mt-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-2">📜 Historique des paies</h3>
+                <div id="historique-paies" class="bg-white rounded-xl shadow-sm p-4 text-sm text-gray-500">
+                    Aucune paie enregistrée.
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Modale : Nouvelle entreprise -->
+    <div id="modal-entreprise" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h3 class="text-xl font-bold mb-4">Nouvelle entreprise</h3>
+            <input id="ent-nom" placeholder="Nom de l'entreprise" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <input id="ent-email" placeholder="Email" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <input id="ent-telephone" placeholder="Téléphone" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <div class="flex justify-end gap-2">
+                <button onclick="fermerModale('modal-entreprise')" class="px-4 py-2 text-gray-600">Annuler</button>
+                <button onclick="creerEntreprise()" class="bg-teal-700 text-white px-4 py-2 rounded-lg">Créer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale : Nouvel employé -->
+    <div id="modal-employe" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h3 class="text-xl font-bold mb-4">Ajouter un employé</h3>
+            <input id="emp-nom" placeholder="Nom" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <input id="emp-prenom" placeholder="Prénom" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <input id="emp-salaire" type="number" placeholder="Salaire brut (FCFA)" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <select id="emp-situation" class="w-full border rounded-lg px-3 py-2 mb-3">
+                <option value="célibataire">Célibataire</option>
+                <option value="marié">Marié(e)</option>
+            </select>
+            <input id="emp-enfants" type="number" placeholder="Nombre d'enfants" value="0" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <div class="flex justify-end gap-2">
+                <button onclick="fermerModale('modal-employe')" class="px-4 py-2 text-gray-600">Annuler</button>
+                <button onclick="creerEmploye()" class="bg-teal-700 text-white px-4 py-2 rounded-lg">Ajouter</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let entrepriseActive = null;
+
+        // Vérifier la session au chargement
+        async function verifierSession() {
+            const res = await fetch('/api/auth/moi');
+            if (!res.ok) {
+                window.location.href = '/auth.html';
+            }
+        }
+        verifierSession();
+
+        // Charger les entreprises au démarrage
+        async function chargerEntreprises() {
+            const res = await fetch('/api/entreprises');
+            const entreprises = await res.json();
+            
+            if (entreprises.length > 0) {
+                // Ouvrir automatiquement l'entreprise connectée
+                const e = entreprises[0];
+                ouvrirEntreprise(e.id, e.nom);
+            } else {
+                document.getElementById('liste-entreprises').innerHTML = 
+                    '<p class="text-gray-400 text-sm">Aucune entreprise associée à ce compte.</p>';
+            }
+        }
+
+        async function ouvrirEntreprise(id, nom) {
+            entrepriseActive = { id, nom };
+            document.getElementById('nom-entreprise').textContent = nom;
+            document.getElementById('section-employes').style.display = 'block';
+            document.getElementById('section-resultats').style.display = 'none';
+            document.getElementById('nav-entreprise').textContent = nom;
+
+            const res = await fetch(`/api/employes/${id}`);
+            const employes = await res.json();
+            const div = document.getElementById('liste-employes');
+
+            if (employes.length === 0) {
+                div.innerHTML = '<p class="text-gray-400 text-sm">Aucun employé. Ajoutez-en un.</p>';
+                return;
+            }
+
+            div.innerHTML = employes.map(e => `
+                <div class="flex justify-between items-center py-3 border-b last:border-0">
+                    <div>
+                        <div class="font-semibold text-gray-800">${e.prenom} ${e.nom}</div>
+                        <div class="text-sm text-gray-500">${e.situation_familiale}, ${e.nombre_enfants} enfant(s)</div>
+                    </div>
+                    <div class="font-mono font-semibold text-teal-800">${e.salaire_base.toLocaleString('fr-FR')} FCFA</div>
+                </div>
+            `).join('');
+            chargerHistorique();
+        }            
+
+        function afficherFormulaireEntreprise() {
+            document.getElementById('modal-entreprise').classList.remove('hidden');
+            document.getElementById('modal-entreprise').classList.add('flex');
+        }
+
+        function afficherFormulaireEmploye() {
+            document.getElementById('modal-employe').classList.remove('hidden');
+            document.getElementById('modal-employe').classList.add('flex');
+        }
+
+        function fermerModale(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.getElementById(id).classList.remove('flex');
+        }
+
+        async function creerEntreprise() {
+            const nom = document.getElementById('ent-nom').value;
+            const email = document.getElementById('ent-email').value;
+            const telephone = document.getElementById('ent-telephone').value;
+
+            if (!nom || !email) { alert('Nom et email obligatoires'); return; }
+
+            await fetch('/api/entreprises', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nom, email, telephone })
+            });
+
+            fermerModale('modal-entreprise');
+            document.getElementById('ent-nom').value = '';
+            document.getElementById('ent-email').value = '';
+            document.getElementById('ent-telephone').value = '';
+            chargerEntreprises();
+        }
+
+        async function creerEmploye() {
+            if (!entrepriseActive) return;
+
+            const nom = document.getElementById('emp-nom').value;
+            const prenom = document.getElementById('emp-prenom').value;
+            const salaire_base = parseFloat(document.getElementById('emp-salaire').value);
+            const situation_familiale = document.getElementById('emp-situation').value;
+            const nombre_enfants = parseInt(document.getElementById('emp-enfants').value) || 0;
+
+            if (!nom || !prenom || !salaire_base) { alert('Champs obligatoires manquants'); return; }
+
+            const res = await fetch('/api/employes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    entreprise_id: entrepriseActive.id,
+                    nom, prenom, salaire_base, situation_familiale, nombre_enfants
+                })
+            });
+
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'Erreur'); return; }
+
+            fermerModale('modal-employe');
+            document.getElementById('emp-nom').value = '';
+            document.getElementById('emp-prenom').value = '';
+            document.getElementById('emp-salaire').value = '';
+            ouvrirEntreprise(entrepriseActive.id, entrepriseActive.nom);
+        }
+
+                async function lancerPaie() {
+            if (!entrepriseActive) return;
+
+            const mois = document.getElementById('paie-mois').value;
+            const annee = parseInt(document.getElementById('paie-annee').value);
+
+            const res = await fetch('/api/paies/calculer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    mois: mois,
+                    annee: annee
+                })
+            });
+
+            const data = await res.json();
+
+            if (res.status === 409 && data.paie_id) {
+                await afficherPaie(data.paie_id);
+                return;
+            }
+
+            if (!res.ok) {
+                alert(data.error || 'Erreur');
+                return;
+            }
+
+            await afficherPaie(data.paie_id);
+        }
+        async function payerDetail(detailId, mode, paieId) {
+            const res = await fetch(`/api/details-paie/${detailId}/payer`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mode_paiement: mode })
+            });
+
+            if (res.ok) {
+                await afficherPaie(paieId);
+            } else {
+                alert('Erreur lors du paiement');
+            }
+        }
+        async function telechargerBulletin(detailId, employeNom, salaireBrut, salaireNet, its, chargesPat) {
+            const element = document.createElement('div');
+            element.innerHTML = `
+                <div style="padding: 40px; font-family: Arial;">
+                    <h1 style="color: #175c52;">Bulletin de paie</h1>
+                    <p><strong>Employé :</strong> ${employeNom}</p>
+                    <p><strong>Période :</strong> Janvier 2026</p>
+                    <hr>
+                    <h3>Ce que vous recevez</h3>
+                    <p>Salaire brut : ${salaireBrut.toLocaleString('fr-FR')} FCFA</p>
+                    <p>Impôt ITS : -${its.toLocaleString('fr-FR')} FCFA</p>
+                    <p><strong>Net à payer : ${salaireNet.toLocaleString('fr-FR')} FCFA</strong></p>
+                    <hr>
+                    <h3>Charges patronales</h3>
+                    <p>Total : ${chargesPat.toLocaleString('fr-FR')} FCFA</p>
+                </div>
+            `;
+            const opt = {
+                margin: 10,
+                filename: `bulletin_${employeNom.replace(/\s/g, '_')}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        }
+                async function chargerHistorique() {
+            if (!entrepriseActive) return;
+            const res = await fetch(`/api/paies/entreprise/${entrepriseActive.id}`);
+            const paies = await res.json();
+            const div = document.getElementById('historique-paies');
+
+            if (paies.length === 0) {
+                div.innerHTML = '<p class="text-gray-400 text-sm">Aucune paie enregistrée.</p>';
+                return;
+            }
+
+            div.innerHTML = paies.map(p => `
+                <div class="flex justify-between items-center py-2 border-b last:border-0">
+                    <span>${p.mois} ${p.annee}</span>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs bg-gray-100 px-2 py-1 rounded">${p.statut}</span>
+                        <button onclick="afficherPaie(${p.id})" class="text-xs text-teal-700 hover:underline">Voir</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        async function afficherPaie(paieId) {
+            const res = await fetch(`/api/paies/${paieId}`);
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'Erreur'); return; }
+
+            document.getElementById('section-resultats').style.display = 'block';
+            const div = document.getElementById('resultats-paie');
+
+            div.innerHTML = data.details.map(d => {
+                const paye = d.paiement_confirme === 1;
+                const badge = paye
+                    ? `<span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">✅ Payé (${d.mode_paiement})</span>`
+                    : `<span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">⏳ Non payé</span>`;
+
+                return `
+                <div class="py-4 border-b last:border-0">
+                    <div class="flex justify-between items-start">
+                        <div class="font-semibold text-gray-800 mb-2">${d.employe}</div>
+                        ${badge}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>Brut : <span class="font-mono">${d.salaireBrut.toLocaleString('fr-FR')} FCFA</span></div>
+                        <div>Net : <span class="font-mono font-bold text-teal-800">${d.salaireNet.toLocaleString('fr-FR')} FCFA</span></div>
+                        <div>ITS : <span class="font-mono">${d.its.toLocaleString('fr-FR')} FCFA</span></div>
+                        <div>Charges patronales : <span class="font-mono">${d.totalChargesPatronales.toLocaleString('fr-FR')} FCFA</span></div>
+                    </div>
+                    <div class="mt-2 flex gap-2">
+                        ${!paye ? `
+                            <button onclick="payerDetail(${d.id}, 'espèces', ${paieId})" class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">💵 Espèces</button>
+                            <button onclick="payerDetail(${d.id}, 'orange_money', ${paieId})" class="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded">📱 Orange Money</button>
+                            <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">🌊 Wave</button>
+                        ` : ''}
+                        <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">📄 Bulletin PDF</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            chargerHistorique();
+        }
+        async function deconnexion() {
+            await fetch('/api/auth/deconnexion', { method: 'POST' });
+            window.location.href = '/auth.html';
+        }
+        // Démarrer
+        chargerEntreprises();
+    </script>
+</body>
+</html>

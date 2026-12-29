@@ -1,0 +1,6 @@
+node_modules/
+paie_mali.db
+paie_mali.db-wal
+paie_mali.db-shm
+*.sqbpro
+.env

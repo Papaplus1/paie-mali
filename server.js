@@ -1,0 +1,375 @@
+// ============================================
+// SERVER.JS — PAIE MALI
+// Jour 8 : Authentification + routes protégées
+// ============================================
+
+const express = require('express');
+const Database = require('better-sqlite3');
+const path = require('path');
+const bcrypt = require('bcrypt');
+const session = require('express-session');
+
+const { calculerPaieComplete } = require('./calculs');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ============================================
+// BASE DE DONNÉES
+// ============================================
+
+const DB_PATH = process.env.DB_PATH || 'paie_mali.db';
+const db = new Database(DB_PATH);
+db.pragma('journal_mode = WAL');
+db.pragma('busy_timeout = 5000');
+
+const fs = require('fs');
+const tableExist = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='entreprises'").get();
+if (!tableExist && fs.existsSync('schema.sql')) {
+    const schema = fs.readFileSync('schema.sql', 'utf8');
+    db.exec(schema);
+    console.log('✅ Base de données initialisée automatiquement');
+}
+
+// ============================================
+// MIDDLEWARES GÉNÉRAUX
+// ============================================
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.static('public'));
+
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'paie-mali-secret-2026',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { maxAge: 24 * 60 * 60 * 1000 } // 24 heures
+}));
+
+// ============================================
+// 1. ROUTES PUBLIQUES
+// ============================================
+
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/api/test', (req, res) => {
+    res.json({
+        message: 'Le serveur de paie Mali fonctionne !',
+        date: new Date().toISOString(),
+        version: '1.0.0'
+    });
+});
+
+// ============================================
+// 2. ROUTES D'AUTHENTIFICATION (PUBLIQUES)
+// ============================================
+
+// Inscription
+app.post('/api/auth/inscription', async (req, res) => {
+    try {
+        const { nom, email, mot_de_passe } = req.body;
+        if (!nom || !email || !mot_de_passe) {
+            return res.status(400).json({ error: 'Nom, email et mot de passe obligatoires' });
+        }
+
+        const existe = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email);
+        if (existe) {
+            return res.status(409).json({ error: 'Cet email est déjà utilisé' });
+        }
+
+        const hash = await bcrypt.hash(mot_de_passe, 10);
+
+        const result = db.prepare(`
+            INSERT INTO entreprises (nom, email, mot_de_passe, plan_id)
+            VALUES (?, ?, ?, 1)
+        `).run(nom, email, hash);
+
+        req.session.entrepriseId = result.lastInsertRowid;
+
+        res.status(201).json({
+            id: result.lastInsertRowid,
+            nom,
+            message: 'Compte créé avec succès'
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Connexion
+app.post('/api/auth/connexion', async (req, res) => {
+    try {
+        const { email, mot_de_passe } = req.body;
+        if (!email || !mot_de_passe) {
+            return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
+        }
+
+        const entreprise = db.prepare('SELECT * FROM entreprises WHERE email = ?').get(email);
+        if (!entreprise) {
+            return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+        }
+
+        const ok = await bcrypt.compare(mot_de_passe, entreprise.mot_de_passe);
+        if (!ok) {
+            return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+        }
+
+        req.session.entrepriseId = entreprise.id;
+
+        res.json({
+            id: entreprise.id,
+            nom: entreprise.nom,
+            message: 'Connexion réussie'
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Déconnexion
+app.post('/api/auth/deconnexion', (req, res) => {
+    req.session.destroy();
+    res.json({ message: 'Déconnecté' });
+});
+
+// Vérifier la session en cours
+app.get('/api/auth/moi', (req, res) => {
+    if (!req.session.entrepriseId) {
+        return res.status(401).json({ error: 'Non connecté' });
+    }
+    const entreprise = db.prepare('SELECT id, nom, email, plan_id FROM entreprises WHERE id = ?').get(req.session.entrepriseId);
+    if (!entreprise) return res.status(401).json({ error: 'Session invalide' });
+    res.json(entreprise);
+});
+
+// ============================================
+// 3. MIDDLEWARE D'AUTHENTIFICATION
+// ============================================
+
+function requireAuth(req, res, next) {
+    if (!req.session.entrepriseId) {
+        return res.status(401).json({ error: 'Authentification requise' });
+    }
+    next();
+}
+
+// ============================================
+// 4. ROUTES PROTÉGÉES (MÉTIER)
+// ============================================
+
+// Lister l'entreprise connectée
+app.get('/api/entreprises', requireAuth, (req, res) => {
+    try {
+        const row = db.prepare('SELECT id, nom, nif, email, telephone, plan_id FROM entreprises WHERE id = ?').get(req.session.entrepriseId);
+        res.json(row ? [row] : []);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Ajouter un employé
+app.post('/api/employes', requireAuth, (req, res) => {
+    try {
+        const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave } = req.body;
+        const entreprise_id = req.session.entrepriseId;
+
+        if (!nom || !prenom || !salaire_base) {
+            return res.status(400).json({ error: 'Champs obligatoires manquants' });
+        }
+
+        // Vérifier la limite de sièges
+        const entreprise = db.prepare('SELECT plan_id FROM entreprises WHERE id = ?').get(entreprise_id);
+        const plan = db.prepare('SELECT max_employes FROM plans WHERE id = ?').get(entreprise.plan_id);
+        const count = db.prepare('SELECT COUNT(*) as total FROM employes WHERE entreprise_id = ? AND actif = 1').get(entreprise_id).total;
+        if (count >= plan.max_employes) {
+            return res.status(403).json({ error: `Limite de ${plan.max_employes} employés atteinte. Passez à un plan supérieur.` });
+        }
+
+        const stmt = db.prepare(`
+            INSERT INTO employes (entreprise_id, nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        const result = stmt.run(
+            entreprise_id, nom, prenom, salaire_base,
+            situation_familiale || 'célibataire',
+            nombre_enfants || 0,
+            numero_orange_money, numero_wave
+        );
+
+        res.status(201).json({ id: result.lastInsertRowid, message: 'Employé ajouté' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Lister les employés de l'entreprise connectée
+app.get('/api/employes/:entrepriseId', requireAuth, (req, res) => {
+    try {
+        const rows = db.prepare('SELECT * FROM employes WHERE entreprise_id = ? AND actif = 1').all(req.session.entrepriseId);
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Lancer le calcul de paie
+app.post('/api/paies/calculer', requireAuth, (req, res) => {
+    try {
+        const { mois, annee } = req.body;
+        const entreprise_id = req.session.entrepriseId;
+
+        if (!mois || !annee) {
+            return res.status(400).json({ error: 'mois et annee obligatoires' });
+        }
+
+        // Vérifier si une paie existe déjà pour ce mois
+        const deja = db.prepare(`
+            SELECT id FROM paies WHERE entreprise_id = ? AND mois = ? AND annee = ?
+        `).get(entreprise_id, mois, annee);
+
+        if (deja) {
+            return res.status(409).json({
+                error: `Une paie existe déjà pour ${mois} ${annee}. Utilisez-la au lieu d'en créer une nouvelle.`,
+                paie_id: deja.id
+            });
+        }
+
+        // Récupérer les employés
+        const employes = db.prepare(
+            'SELECT * FROM employes WHERE entreprise_id = ? AND actif = 1'
+        ).all(entreprise_id);
+
+        if (employes.length === 0) {
+            return res.status(400).json({
+                error: 'Aucun employé actif. Ajoutez des employés avant de lancer la paie.'
+            });
+        }
+
+        // Créer la paie
+        const paieResult = db.prepare(`
+            INSERT INTO paies (entreprise_id, mois, annee, statut)
+            VALUES (?, ?, ?, 'brouillon')
+        `).run(entreprise_id, mois, annee);
+        const paieId = paieResult.lastInsertRowid;
+
+        // Boucle sur les employés et calcul...
+        const details = [];
+        for (const emp of employes) {
+            const calc = calculerPaieComplete(emp.salaire_base, emp.situation_familiale, emp.nombre_enfants);
+
+            const insertResult = db.prepare(`
+                INSERT INTO details_paie (
+                    paie_id, employe_id, salaire_brut,
+                    inps_salarie, amo_salarie, its, salaire_net,
+                    inps_patronal, amo_patronal, cfe, tfp, tej, tl,
+                    total_charges_patronales, cout_employeur
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `).run(
+                paieId, emp.id, calc.salaireBrut,
+                calc.inpsSalarie, calc.amoSalarie, calc.its, calc.salaireNet,
+                calc.inpsPatronal, calc.amoPatronal, calc.cfe, calc.tfp, calc.tej, calc.tl,
+                calc.totalChargesPatronales, calc.coutEmployeur
+            );
+
+            details.push({
+                id: insertResult.lastInsertRowid,
+                employe: `${emp.prenom} ${emp.nom}`,
+                ...calc,
+                paiement_confirme: 0,
+                mode_paiement: 'non_paye'
+            });
+        }
+
+        res.status(201).json({ paie_id: paieId, mois, annee, details });
+
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Récupérer une paie avec ses détails
+app.get('/api/paies/:paieId', requireAuth, (req, res) => {
+    try {
+        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?').get(req.params.paieId, req.session.entrepriseId);
+        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
+
+        const details = db.prepare(`
+            SELECT d.*, e.nom, e.prenom
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            WHERE d.paie_id = ?
+        `).all(req.params.paieId);
+
+        const formattedDetails = details.map(d => ({
+            id: d.id,
+            employe: `${d.prenom} ${d.nom}`,
+            salaireBrut: d.salaire_brut,
+            inpsSalarie: d.inps_salarie,
+            amoSalarie: d.amo_salarie,
+            its: d.its,
+            salaireNet: d.salaire_net,
+            inpsPatronal: d.inps_patronal,
+            amoPatronal: d.amo_patronal,
+            cfe: d.cfe,
+            tfp: d.tfp,
+            tej: d.tej,
+            tl: d.tl,
+            totalChargesPatronales: d.total_charges_patronales,
+            coutEmployeur: d.cout_employeur,
+            paiement_confirme: d.paiement_confirme,
+            mode_paiement: d.mode_paiement
+        }));
+
+        res.json({ paie, details: formattedDetails });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Lister les paies de l'entreprise connectée
+app.get('/api/paies/entreprise/:entrepriseId', requireAuth, (req, res) => {
+    try {
+        const rows = db.prepare('SELECT * FROM paies WHERE entreprise_id = ? ORDER BY annee DESC, id DESC').all(req.session.entrepriseId);
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Marquer un détail de paie comme payé
+app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
+    try {
+        const { mode_paiement } = req.body;
+        if (!mode_paiement) return res.status(400).json({ error: 'mode_paiement obligatoire' });
+
+        // Vérifier que le détail appartient bien à l'entreprise connectée
+        const detail = db.prepare(`
+            SELECT d.id FROM details_paie d
+            JOIN paies p ON d.paie_id = p.id
+            WHERE d.id = ? AND p.entreprise_id = ?
+        `).get(req.params.id, req.session.entrepriseId);
+
+        if (!detail) return res.status(404).json({ error: 'Détail de paie introuvable' });
+
+        db.prepare(`
+            UPDATE details_paie 
+            SET paiement_confirme = 1, mode_paiement = ?, date_paiement = CURRENT_TIMESTAMP
+            WHERE id = ?
+        `).run(mode_paiement, req.params.id);
+
+        res.json({ message: 'Paiement confirmé', mode: mode_paiement });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ============================================
+// 5. DÉMARRAGE
+// ============================================
+
+app.listen(PORT, () => {
+    console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
+    console.log(`🔐 Auth : http://localhost:${PORT}/auth.html`);
+    console.log(`📊 App : http://localhost:${PORT}/app.html`);
+});
