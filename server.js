@@ -64,7 +64,6 @@ app.use(session({
 // ============================================
 
 app.get('/', (req, res) => {
-    // Si l'utilisateur est déjà connecté, aller directement à l'application
     if (req.session.entrepriseId) {
         return res.redirect('/app.html');
     }
