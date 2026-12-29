@@ -64,7 +64,11 @@ app.use(session({
 // ============================================
 
 app.get('/', (req, res) => {
-    res.redirect('/auth.html');
+    // Si l'utilisateur est déjà connecté, aller directement à l'application
+    if (req.session.entrepriseId) {
+        return res.redirect('/app.html');
+    }
+    res.sendFile(path.join(__dirname, 'public', 'landing.html'));
 });
 
 app.get('/api/test', (req, res) => {

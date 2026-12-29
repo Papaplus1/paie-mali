@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paie Mali — La paie simplifiée pour les PME maliennes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: '#0F766E', // Vert/Teal foncé
+                        skybrand: '#0284C7', // Bleu ciel
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <!-- Barre de navigation -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">🇲🇱</span>
+                <span class="text-xl font-bold text-brand">Paie Mali</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <a href="/auth.html" class="text-sm font-medium text-slate-600 hover:text-brand">Connexion</a>
+                <a href="/auth.html" class="bg-brand hover:bg-teal-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+                    Essayer gratuitement
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="bg-gradient-to-br from-teal-50 via-white to-sky-50 py-16 md:py-24 px-4">
+        <div class="max-w-6xl mx-auto text-center">
+            <span class="inline-block bg-sky-100 text-skybrand text-xs font-semibold px-3 py-1 rounded-full mb-4">
+                🇲🇱 Conçu pour les réalités maliennes
+            </span>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight mb-6 leading-tight">
+                La paie des salaires <span class="text-brand">simplifiée</span> pour les PME maliennes
+            </h1>
+            <p class="text-lg md:text-xl text-slate-600 max-w-2xl mx-auto mb-8">
+                Calculez, payez et gérez les salaires de vos employés en quelques clics, en respectant 100 % de la législation malienne.
+            </p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <a href="/auth.html" class="bg-brand hover:bg-teal-800 text-white font-semibold px-8 py-3 rounded-xl shadow-md transition text-lg">
+                    Créer mon compte gratuit
+                </a>
+                <a href="#tarifs" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold px-8 py-3 rounded-xl transition text-lg">
+                    Voir les tarifs
+                </a>
+            </div>
+            <p class="text-xs text-slate-400 mt-4">Gratuit jusqu'à 3 employés. Aucune carte bancaire requise.</p>
+        </div>
+    </section>
+
+    <!-- Fonctionnalités clés -->
+    <section class="py-16 px-4 bg-white" id="fonctionnalites">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-slate-900 mb-12">Tout ce dont votre PME a besoin</h2>
+            
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <div class="w-12 h-12 bg-brand/10 text-brand rounded-xl flex items-center justify-center text-2xl mb-4">📊</div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900">Calcul conforme au droit malien</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        INPS (vieillesse, AMO, prestations familiales, accidents de travail), impôt ITS progressif, CFE, TFP, TEJ, TL. Tout est calculé automatiquement.
+                    </p>
+                </div>
+                <!-- Feature 2 -->
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <div class="w-12 h-12 bg-skybrand/10 text-skybrand rounded-xl flex items-center justify-center text-2xl mb-4">📄</div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900">Bulletins de paie PDF</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Générez et téléchargez des bulletins de paie clairs et professionnels pour chaque employé en un clic.
+                    </p>
+                </div>
+                <!-- Feature 3 -->
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <div class="w-12 h-12 bg-brand/10 text-brand rounded-xl flex items-center justify-center text-2xl mb-4">📱</div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900">Paiement Mobile Money</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Payez vos salariés directement via Orange Money ou Wave, ou en espèces. Suivez facilement qui a été payé.
+                    </p>
+                </div>
+                <!-- Feature 4 -->
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <div class="w-12 h-12 bg-skybrand/10 text-skybrand rounded-xl flex items-center justify-center text-2xl mb-4">📁</div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900">Historique complet</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Retrouvez toutes les paies passées par mois et par année, avec le détail des charges salariales et patronales.
+                    </p>
+                </div>
+                <!-- Feature 5 -->
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <div class="w-12 h-12 bg-brand/10 text-brand rounded-xl flex items-center justify-center text-2xl mb-4">🏢</div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900">Multi-entreprises</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Chaque entreprise dispose de son espace sécurisé. Idéal pour les cabinets comptables et les groupes.
+                    </p>
+                </div>
+                <!-- Feature 6 -->
+                <div class="bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                    <div class="w-12 h-12 bg-skybrand/10 text-skybrand rounded-xl flex items-center justify-center text-2xl mb-4">📡</div>
+                    <h3 class="font-bold text-lg mb-2 text-slate-900">Accessible partout au Mali</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed">
+                        Fonctionne sur ordinateur et mobile. Interface simple et rapide, pensée pour les connexions locales.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tarifs -->
+    <section class="py-16 px-4 bg-slate-50" id="tarifs">
+        <div class="max-w-6xl mx-auto">
+            <h2 class="text-3xl font-bold text-center text-slate-900 mb-4">Des tarifs simples et transparents</h2>
+            <p class="text-center text-slate-500 mb-12 max-w-xl mx-auto">
+                Payez uniquement par employé actif, par mois. Sans engagement, sans frais cachés.
+            </p>
+
+            <div class="grid md:grid-cols-4 gap-6 items-stretch">
+                <!-- Gratuit -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800">Gratuit</h3>
+                        <p class="text-sm text-slate-500 mt-1">Pour découvrir</p>
+                        <div class="mt-4 mb-6">
+                            <span class="text-3xl font-extrabold text-slate-900">0 FCFA</span>
+                            <span class="text-xs text-slate-500">/mois</span>
+                        </div>
+                        <ul class="space-y-2 text-sm text-slate-600 mb-6">
+                            <li>✅ Jusqu'à 3 employés</li>
+                            <li>✅ Calcul complet</li>
+                            <li>✅ Bulletins PDF</li>
+                        </ul>
+                    </div>
+                    <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">
+                        Commencer
+                    </a>
+                </div>
+
+                <!-- Starter -->
+                <div class="bg-white rounded-2xl p-6 border border-brand ring-2 ring-brand flex flex-col justify-between relative">
+                    <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand text-white text-xs font-bold px-3 py-1 rounded-full">
+                        Populaire
+                    </span>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800">Starter</h3>
+                        <p class="text-sm text-slate-500 mt-1">Petites PME</p>
+                        <div class="mt-4 mb-6">
+                            <span class="text-3xl font-extrabold text-brand">2 000 FCFA</span>
+                            <span class="text-xs text-slate-500">/employé/mois</span>
+                        </div>
+                        <ul class="space-y-2 text-sm text-slate-600 mb-6">
+                            <li>✅ Tout le plan Gratuit</li>
+                            <li>✅ Jusqu'à 20 employés</li>
+                            <li>✅ Paiement OM / Wave</li>
+                        </ul>
+                    </div>
+                    <a href="/auth.html" class="block text-center bg-brand hover:bg-teal-800 text-white font-medium py-2 rounded-lg transition text-sm">
+                        Choisir Starter
+                    </a>
+                </div>
+
+                <!-- Pro -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800">Pro</h3>
+                        <p class="text-sm text-slate-500 mt-1">PME en croissance</p>
+                        <div class="mt-4 mb-6">
+                            <span class="text-3xl font-extrabold text-slate-900">4 000 FCFA</span>
+                            <span class="text-xs text-slate-500">/employé/mois</span>
+                        </div>
+                        <ul class="space-y-2 text-sm text-slate-600 mb-6">
+                            <li>✅ Tout le plan Starter</li>
+                            <li>✅ Jusqu'à 50 employés</li>
+                            <li>✅ Historique avancé</li>
+                        </ul>
+                    </div>
+                    <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">
+                        Choisir Pro
+                    </a>
+                </div>
+
+                <!-- Entreprise -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-800">Entreprise</h3>
+                        <p class="text-sm text-slate-500 mt-1">Grandes structures</p>
+                        <div class="mt-4 mb-6">
+                            <span class="text-3xl font-extrabold text-slate-900">6 000 FCFA</span>
+                            <span class="text-xs text-slate-500">/employé/mois</span>
+                        </div>
+                        <ul class="space-y-2 text-sm text-slate-600 mb-6">
+                            <li>✅ Tout le plan Pro</li>
+                            <li>✅ Jusqu'à 200 employés</li>
+                            <li>✅ Support prioritaire</li>
+                        </ul>
+                    </div>
+                    <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">
+                        Choisir Entreprise
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Section Contact & CTA finale -->
+    <section class="py-16 px-4 bg-brand text-white">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-3xl font-bold mb-4">Prêt à simplifier votre paie ?</h2>
+            <p class="text-teal-100 mb-8 max-w-xl mx-auto">
+                Créez votre compte en 1 minute et commencez à gérer vos salaires sereinement.
+            </p>
+            <a href="/auth.html" class="inline-block bg-white text-brand font-bold px-8 py-3 rounded-xl shadow-lg hover:bg-slate-50 transition text-lg">
+                Démarrer gratuitement
+            </a>
+
+            <div class="mt-12 pt-8 border-t border-teal-700/50 flex flex-col md:flex-row justify-center items-center gap-6 text-sm text-teal-100">
+                <span>📍 Doumanzana, Bamako</span>
+                <span>✉️ <a href="mailto:kouyateboubacar123@gmail.com" class="underline hover:text-white">kouyateboubacar123@gmail.com</a></span>
+                <span>📞 <a href="tel:+22392192391" class="underline hover:text-white">+223 92 19 23 91</a></span>
+                <span>💬 <a href="https://wa.me/message/XXIDORI6LVZGL1" target="_blank" class="underline hover:text-white">WhatsApp</a></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-6 px-4 text-center text-xs">
+        © 2026 Paie Mali — Tous droits réservés. Conçu avec ❤️ au Mali.
+    </footer>
+
+</body>
+</html>
