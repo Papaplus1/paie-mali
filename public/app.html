@@ -616,11 +616,11 @@
             document.getElementById('section-employes').style.display = 'block';
             document.getElementById('section-impots').style.display = 'none';
 
-            // Boutons d'export (CSV + INPS)
+            // Boutons d'export (Excel + INPS)
             div.innerHTML = `
                 <div class="flex flex-wrap gap-2 mb-4">
-                    <button onclick="exporterCSV(${paieId})" class="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg hover:bg-emerald-100">
-                        📊 Export comptable (CSV)
+                    <button onclick="exporterExcel(${paieId})" class="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg hover:bg-emerald-100">
+                        📊 Export comptable (Excel)
                     </button>
                     <button onclick="afficherDeclarationINPS(${paieId})" class="text-xs bg-sky-50 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-lg hover:bg-sky-100">
                         🏛️ Déclaration INPS
@@ -674,8 +674,8 @@
         window.addEventListener('offline', majStatutReseau);
         majStatutReseau();
 
-        function exporterCSV(paieId) {
-            window.location.href = `/api/export/csv/${paieId}`;
+        function exporterExcel(paieId) {
+            window.location.href = `/api/export/excel/${paieId}`;
         }
 
         async function afficherDeclarationINPS(paieId) {

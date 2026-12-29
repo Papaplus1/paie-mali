@@ -8,6 +8,8 @@ const path = require('path');
 const bcrypt = require('bcrypt');
 const session = require('express-session');
 const PDFDocument = require('pdfkit');
+const ExcelJS = require('exceljs');
+
 const fs = require('fs');
 
 const { calculerPaieComplete } = require('./calculs');
@@ -566,83 +568,6 @@ app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
-// Export comptable CSV d'une paie
-app.get('/api/export/csv/:paieId', requireAuth, (req, res) => {
-    try {
-        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?')
-            .get(req.params.paieId, req.session.entrepriseId);
-        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
-
-        const details = db.prepare(`
-            SELECT d.*, e.nom, e.prenom
-            FROM details_paie d
-            JOIN employes e ON d.employe_id = e.id
-            WHERE d.paie_id = ?
-        `).all(req.params.paieId);
-
-        const lignes = [
-            ['Employé', 'Salaire brut', 'INPS salarié', 'AMO salarié', 'ITS', 'Net à payer',
-             'INPS patronal', 'AMO patronal', 'CFE', 'TFP', 'TEJ', 'TL', 'Total charges', 'Coût employeur']
-        ];
-
-        for (const d of details) {
-            lignes.push([
-                `${d.prenom} ${d.nom}`,
-                d.salaire_brut, d.inps_salarie, d.amo_salarie, d.its, d.salaire_net,
-                d.inps_patronal, d.amo_patronal, d.cfe, d.tfp, d.tej, d.tl,
-                d.total_charges_patronales, d.cout_employeur
-            ]);
-        }
-
-        const csv = lignes.map(l => l.join(';')).join('\n');
-        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.setHeader('Content-Disposition',
-            `attachment; filename="export_comptable_${paie.mois}_${paie.annee}.csv"`);
-        res.send('\uFEFF' + csv); // BOM pour Excel
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-// ============================================
-// EXPORT COMPTABLE CSV
-// ============================================
-
-app.get('/api/export/csv/:paieId', requireAuth, (req, res) => {
-    try {
-        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?')
-            .get(req.params.paieId, req.session.entrepriseId);
-        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
-
-        const details = db.prepare(`
-            SELECT d.*, e.nom, e.prenom
-            FROM details_paie d
-            JOIN employes e ON d.employe_id = e.id
-            WHERE d.paie_id = ?
-        `).all(req.params.paieId);
-
-        const lignes = [
-            ['Employé', 'Salaire brut', 'INPS salarié', 'AMO salarié', 'ITS', 'Net à payer',
-             'INPS patronal', 'AMO patronal', 'CFE', 'TFP', 'TEJ', 'TL', 'Total charges', 'Coût employeur']
-        ];
-
-        for (const d of details) {
-            lignes.push([
-                `${d.prenom} ${d.nom}`,
-                d.salaire_brut, d.inps_salarie, d.amo_salarie, d.its, d.salaire_net,
-                d.inps_patronal, d.amo_patronal, d.cfe, d.tfp, d.tej, d.tl,
-                d.total_charges_patronales, d.cout_employeur
-            ]);
-        }
-
-        const csv = lignes.map(l => l.join(';')).join('\n');
-        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.setHeader('Content-Disposition',
-            `attachment; filename="export_comptable_${paie.mois}_${paie.annee}.csv"`);
-        res.send('\uFEFF' + csv);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
 
 // ============================================
 // DÉCLARATION INPS (RÉCAPITULATIF JSON)
@@ -721,6 +646,95 @@ app.get('/api/stats', requireAuth, (req, res) => {
     }
 });
 
+// ============================================
+// EXPORT COMPTABLE EXCEL (.xlsx)
+// ============================================
+
+app.get('/api/export/excel/:paieId', requireAuth, async (req, res) => {
+    try {
+        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?')
+            .get(req.params.paieId, req.session.entrepriseId);
+        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
+
+        const details = db.prepare(`
+            SELECT d.*, e.nom, e.prenom
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            WHERE d.paie_id = ?
+        `).all(req.params.paieId);
+
+        const workbook = new ExcelJS.Workbook();
+        const sheet = workbook.addWorksheet(`Paie ${paie.mois} ${paie.annee}`);
+
+        sheet.columns = [
+            { header: 'Employé', key: 'employe', width: 25 },
+            { header: 'Salaire brut', key: 'brut', width: 15 },
+            { header: 'INPS salarié', key: 'inpsSal', width: 15 },
+            { header: 'AMO salarié', key: 'amoSal', width: 15 },
+            { header: 'ITS', key: 'its', width: 15 },
+            { header: 'Net à payer', key: 'net', width: 15 },
+            { header: 'INPS patronal', key: 'inpsPat', width: 15 },
+            { header: 'AMO patronal', key: 'amoPat', width: 15 },
+            { header: 'CFE', key: 'cfe', width: 12 },
+            { header: 'TFP', key: 'tfp', width: 12 },
+            { header: 'TEJ', key: 'tej', width: 12 },
+            { header: 'TL', key: 'tl', width: 12 },
+            { header: 'Total charges', key: 'totalCharges', width: 15 },
+            { header: 'Coût employeur', key: 'cout', width: 15 }
+        ];
+
+        sheet.getRow(1).font = { bold: true };
+        sheet.getRow(1).fill = {
+            type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2F1' }
+        };
+
+        for (const d of details) {
+            sheet.addRow({
+                employe: `${d.prenom} ${d.nom}`,
+                brut: d.salaire_brut,
+                inpsSal: d.inps_salarie,
+                amoSal: d.amo_salarie,
+                its: d.its,
+                net: d.salaire_net,
+                inpsPat: d.inps_patronal,
+                amoPat: d.amo_patronal,
+                cfe: d.cfe,
+                tfp: d.tfp,
+                tej: d.tej,
+                tl: d.tl,
+                totalCharges: d.total_charges_patronales,
+                cout: d.cout_employeur
+            });
+        }
+
+        const totalRow = sheet.addRow({
+            employe: 'TOTAL',
+            brut: details.reduce((s, d) => s + d.salaire_brut, 0),
+            inpsSal: details.reduce((s, d) => s + d.inps_salarie, 0),
+            amoSal: details.reduce((s, d) => s + d.amo_salarie, 0),
+            its: details.reduce((s, d) => s + d.its, 0),
+            net: details.reduce((s, d) => s + d.salaire_net, 0),
+            inpsPat: details.reduce((s, d) => s + d.inps_patronal, 0),
+            amoPat: details.reduce((s, d) => s + d.amo_patronal, 0),
+            cfe: details.reduce((s, d) => s + d.cfe, 0),
+            tfp: details.reduce((s, d) => s + d.tfp, 0),
+            tej: details.reduce((s, d) => s + d.tej, 0),
+            tl: details.reduce((s, d) => s + d.tl, 0),
+            totalCharges: details.reduce((s, d) => s + d.total_charges_patronales, 0),
+            cout: details.reduce((s, d) => s + d.cout_employeur, 0)
+        });
+        totalRow.font = { bold: true };
+
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition',
+            `attachment; filename="export_comptable_${paie.mois}_${paie.annee}.xlsx"`);
+
+        await workbook.xlsx.write(res);
+        res.end();
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 
 // ============================================
 // 5. DÉMARRAGE
