@@ -52,7 +52,11 @@
 </nav>
 
     <div class="max-w-5xl mx-auto p-6">
-
+        <!-- Section 0 : Tableau de bord -->
+        <section id="section-stats" class="mb-10" style="display:none;">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4">📊 Tableau de bord</h2>
+            <div id="contenu-stats" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+        </section>
         <!-- Section 1 : Entreprises -->
         <section class="mb-10" style="display:none;">
             <div class="flex justify-between items-center mb-4">
@@ -189,6 +193,8 @@
             entrepriseActive = { id, nom };
             document.getElementById('section-employes').style.display = 'block';
             document.getElementById('section-resultats').style.display = 'none';
+            document.getElementById('section-stats').style.display = 'block';
+            chargerStats();
 
             const nomEntrepriseEl = document.getElementById('nom-entreprise');
             if (nomEntrepriseEl) nomEntrepriseEl.textContent = nom;
@@ -610,7 +616,17 @@
             document.getElementById('section-employes').style.display = 'block';
             document.getElementById('section-impots').style.display = 'none';
 
-            div.innerHTML = data.details.map(d => {
+            // Boutons d'export (CSV + INPS)
+            div.innerHTML = `
+                <div class="flex flex-wrap gap-2 mb-4">
+                    <button onclick="exporterCSV(${paieId})" class="text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-lg hover:bg-emerald-100">
+                        📊 Export comptable (CSV)
+                    </button>
+                    <button onclick="afficherDeclarationINPS(${paieId})" class="text-xs bg-sky-50 text-sky-800 border border-sky-200 px-3 py-1.5 rounded-lg hover:bg-sky-100">
+                        🏛️ Déclaration INPS
+                    </button>
+                </div>
+            ` + data.details.map(d => {
                 const paye = d.paiement_confirme === 1;
                 const badge = paye
                     ? `<span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded">✅ Payé (${d.mode_paiement})</span>`
@@ -657,6 +673,48 @@
         window.addEventListener('online', majStatutReseau);
         window.addEventListener('offline', majStatutReseau);
         majStatutReseau();
+
+        function exporterCSV(paieId) {
+            window.location.href = `/api/export/csv/${paieId}`;
+        }
+
+        async function afficherDeclarationINPS(paieId) {
+            const res = await fetch(`/api/export/inps/${paieId}`);
+            const data = await res.json();
+            if (!res.ok) { alert(data.error || 'Erreur'); return; }
+
+            alert(`Déclaration INPS — ${data.periode.mois} ${data.periode.annee}\n\n` +
+                `Entreprise : ${data.entreprise.nom}\n` +
+                `Total brut : ${data.totalBrut.toLocaleString('fr-FR')} FCFA\n` +
+                `INPS salarié : ${data.totalInpsSalarie.toLocaleString('fr-FR')} FCFA\n` +
+                `INPS patronal : ${data.totalInpsPatronal.toLocaleString('fr-FR')} FCFA\n` +
+                `Total à payer INPS : ${data.totalAPayerINPS.toLocaleString('fr-FR')} FCFA`);
+        }
+
+        async function chargerStats() {
+            const res = await fetch('/api/stats');
+            if (!res.ok) return;
+            const stats = await res.json();
+            const div = document.getElementById('contenu-stats');
+            div.innerHTML = `
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <p class="text-xs text-slate-500">Employés</p>
+                    <p class="text-2xl font-bold text-[#0F766E]">${stats.nbEmployes}</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <p class="text-xs text-slate-500">Masse salariale</p>
+                    <p class="text-2xl font-bold text-[#0284C7]">${stats.totalBrut.toLocaleString('fr-FR')} FCFA</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <p class="text-xs text-slate-500">Charges patronales</p>
+                    <p class="text-2xl font-bold text-amber-700">${stats.totalCharges.toLocaleString('fr-FR')} FCFA</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <p class="text-xs text-slate-500">Coût total</p>
+                    <p class="text-2xl font-bold text-slate-800">${stats.coutTotal.toLocaleString('fr-FR')} FCFA</p>
+                </div>
+            `;
+        }
         // Démarrer
         chargerEntreprises();
 

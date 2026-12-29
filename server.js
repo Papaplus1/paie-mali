@@ -358,7 +358,7 @@ app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
         if (!mode_paiement) return res.status(400).json({ error: 'mode_paiement obligatoire' });
 
         const detail = db.prepare(`
-            SELECT d.id FROM details_paie d
+            SELECT d.id, d.paie_id FROM details_paie d
             JOIN paies p ON d.paie_id = p.id
             WHERE d.id = ? AND p.entreprise_id = ?
         `).get(req.params.id, req.session.entrepriseId);
@@ -370,6 +370,15 @@ app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
             SET paiement_confirme = 1, mode_paiement = ?, date_paiement = CURRENT_TIMESTAMP
             WHERE id = ?
         `).run(mode_paiement, req.params.id);
+
+        // ✅ Nouveau : passer la paie à "payée" si tous les détails sont payés
+        const restants = db.prepare(
+            'SELECT COUNT(*) as total FROM details_paie WHERE paie_id = ? AND paiement_confirme = 0'
+        ).get(detail.paie_id).total;
+
+        if (restants === 0) {
+            db.prepare("UPDATE paies SET statut = 'payée' WHERE id = ?").run(detail.paie_id);
+        }
 
         res.json({ message: 'Paiement confirmé', mode: mode_paiement });
     } catch (err) {
@@ -557,6 +566,162 @@ app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// Export comptable CSV d'une paie
+app.get('/api/export/csv/:paieId', requireAuth, (req, res) => {
+    try {
+        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?')
+            .get(req.params.paieId, req.session.entrepriseId);
+        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
+
+        const details = db.prepare(`
+            SELECT d.*, e.nom, e.prenom
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            WHERE d.paie_id = ?
+        `).all(req.params.paieId);
+
+        const lignes = [
+            ['Employé', 'Salaire brut', 'INPS salarié', 'AMO salarié', 'ITS', 'Net à payer',
+             'INPS patronal', 'AMO patronal', 'CFE', 'TFP', 'TEJ', 'TL', 'Total charges', 'Coût employeur']
+        ];
+
+        for (const d of details) {
+            lignes.push([
+                `${d.prenom} ${d.nom}`,
+                d.salaire_brut, d.inps_salarie, d.amo_salarie, d.its, d.salaire_net,
+                d.inps_patronal, d.amo_patronal, d.cfe, d.tfp, d.tej, d.tl,
+                d.total_charges_patronales, d.cout_employeur
+            ]);
+        }
+
+        const csv = lignes.map(l => l.join(';')).join('\n');
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition',
+            `attachment; filename="export_comptable_${paie.mois}_${paie.annee}.csv"`);
+        res.send('\uFEFF' + csv); // BOM pour Excel
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// ============================================
+// EXPORT COMPTABLE CSV
+// ============================================
+
+app.get('/api/export/csv/:paieId', requireAuth, (req, res) => {
+    try {
+        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?')
+            .get(req.params.paieId, req.session.entrepriseId);
+        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
+
+        const details = db.prepare(`
+            SELECT d.*, e.nom, e.prenom
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            WHERE d.paie_id = ?
+        `).all(req.params.paieId);
+
+        const lignes = [
+            ['Employé', 'Salaire brut', 'INPS salarié', 'AMO salarié', 'ITS', 'Net à payer',
+             'INPS patronal', 'AMO patronal', 'CFE', 'TFP', 'TEJ', 'TL', 'Total charges', 'Coût employeur']
+        ];
+
+        for (const d of details) {
+            lignes.push([
+                `${d.prenom} ${d.nom}`,
+                d.salaire_brut, d.inps_salarie, d.amo_salarie, d.its, d.salaire_net,
+                d.inps_patronal, d.amo_patronal, d.cfe, d.tfp, d.tej, d.tl,
+                d.total_charges_patronales, d.cout_employeur
+            ]);
+        }
+
+        const csv = lignes.map(l => l.join(';')).join('\n');
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition',
+            `attachment; filename="export_comptable_${paie.mois}_${paie.annee}.csv"`);
+        res.send('\uFEFF' + csv);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ============================================
+// DÉCLARATION INPS (RÉCAPITULATIF JSON)
+// ============================================
+
+app.get('/api/export/inps/:paieId', requireAuth, (req, res) => {
+    try {
+        const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?')
+            .get(req.params.paieId, req.session.entrepriseId);
+        if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
+
+        const entreprise = db.prepare('SELECT nom, nif FROM entreprises WHERE id = ?')
+            .get(req.session.entrepriseId);
+
+        const details = db.prepare(`
+            SELECT d.*, e.nom, e.prenom
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            WHERE d.paie_id = ?
+        `).all(req.params.paieId);
+
+        let totalBrut = 0, totalInpsSal = 0, totalInpsPat = 0;
+        for (const d of details) {
+            totalBrut += d.salaire_brut;
+            totalInpsSal += d.inps_salarie + d.amo_salarie;
+            totalInpsPat += d.inps_patronal + d.amo_patronal;
+        }
+
+        res.json({
+            entreprise,
+            periode: { mois: paie.mois, annee: paie.annee },
+            totalBrut,
+            totalInpsSalarie: totalInpsSal,
+            totalInpsPatronal: totalInpsPat,
+            totalAPayerINPS: totalInpsSal + totalInpsPat,
+            details: details.map(d => ({
+                employe: `${d.prenom} ${d.nom}`,
+                brut: d.salaire_brut,
+                inpsSalarie: d.inps_salarie,
+                amoSalarie: d.amo_salarie,
+                inpsPatronal: d.inps_patronal,
+                amoPatronal: d.amo_patronal
+            }))
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ============================================
+// STATISTIQUES TABLEAU DE BORD
+// ============================================
+
+app.get('/api/stats', requireAuth, (req, res) => {
+    try {
+        const nbEmployes = db.prepare('SELECT COUNT(*) as total FROM employes WHERE entreprise_id = ? AND actif = 1')
+            .get(req.session.entrepriseId).total;
+
+        const dernierePaie = db.prepare('SELECT id FROM paies WHERE entreprise_id = ? ORDER BY annee DESC, id DESC LIMIT 1')
+            .get(req.session.entrepriseId);
+
+        let totalBrut = 0, totalCharges = 0, coutTotal = 0;
+        if (dernierePaie) {
+            const row = db.prepare(`
+                SELECT SUM(salaire_brut) as brut, SUM(total_charges_patronales) as charges, SUM(cout_employeur) as cout
+                FROM details_paie WHERE paie_id = ?
+            `).get(dernierePaie.id);
+            totalBrut = row.brut || 0;
+            totalCharges = row.charges || 0;
+            coutTotal = row.cout || 0;
+        }
+
+        res.json({ nbEmployes, totalBrut, totalCharges, coutTotal });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+
 // ============================================
 // 5. DÉMARRAGE
 // ============================================
