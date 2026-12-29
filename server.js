@@ -8,6 +8,7 @@ const Database = require('better-sqlite3');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const session = require('express-session');
+const PDFDocument = require('pdfkit');
 
 const { calculerPaieComplete } = require('./calculs');
 
@@ -400,7 +401,79 @@ app.get('/api/details-paie/:id', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+// Générer le bulletin de paie en PDF (côté serveur)
+app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
+    try {
+        const detail = db.prepare(`
+            SELECT d.*, e.nom, e.prenom, p.mois, p.annee
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            JOIN paies p ON d.paie_id = p.id
+            WHERE d.id = ? AND p.entreprise_id = ?
+        `).get(req.params.id, req.session.entrepriseId);
 
+        if (!detail) return res.status(404).json({ error: 'Détail introuvable' });
+
+        const doc = new PDFDocument({ size: 'A4', margin: 40 });
+
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition',
+            `attachment; filename="bulletin_${detail.prenom}_${detail.nom}.pdf"`);
+
+        doc.pipe(res);
+
+        // En-tête
+        doc.fontSize(18).fillColor('#175c52').text('Paie Mali', { align: 'center' });
+        doc.fontSize(11).fillColor('#666666').text('Bulletin de paie', { align: 'center' });
+        doc.moveDown();
+        doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#175c52').stroke();
+        doc.moveDown();
+
+        // Infos employé
+        doc.fontSize(11).fillColor('#000000');
+        doc.text(`Employé : ${detail.prenom} ${detail.nom}`);
+        doc.text(`Période : ${detail.mois} ${detail.annee}`);
+        doc.moveDown();
+
+        // Section salarié
+        doc.fontSize(13).fillColor('#166534').text('Ce que le salarié reçoit');
+        doc.moveDown(0.3);
+        doc.fontSize(11).fillColor('#000000');
+        doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`- INPS salarié (3,6 %) : ${detail.inps_salarie.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`- AMO salarié (3,06 %) : ${detail.amo_salarie.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`- Impôt ITS : ${detail.its.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica-Bold').text(`Net à payer : ${detail.salaire_net.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica');
+        doc.moveDown();
+
+        // Section patronale
+        doc.fontSize(13).fillColor('#92400e').text('Charges patronales');
+        doc.moveDown(0.3);
+        doc.fontSize(11).fillColor('#000000');
+        doc.text(`INPS patronal : ${detail.inps_patronal.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`AMO patronal : ${detail.amo_patronal.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`CFE (3,5 %) : ${detail.cfe.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`TFP (2 %) : ${detail.tfp.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`TEJ (2 %) : ${detail.tej.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`TL (1 %) : ${detail.tl.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica-Bold').text(`Total charges : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica');
+        doc.moveDown();
+
+        // Coût employeur
+        doc.fontSize(13).fillColor('#1e40af').text('Coût total employeur');
+        doc.moveDown(0.3);
+        doc.fontSize(11).fillColor('#000000');
+        doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`+ Charges patronales : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica-Bold').text(`Coût total : ${detail.cout_employeur.toLocaleString('fr-FR')} FCFA`);
+
+        doc.end();
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // ============================================
 // 5. DÉMARRAGE
 // ============================================

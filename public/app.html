@@ -285,89 +285,36 @@
             }
         }
                 async function telechargerBulletin(detailId, employeNom, salaireBrut, salaireNet, its, chargesPat) {
-            // Récupérer les détails complets depuis l'API
-            const res = await fetch(`/api/details-paie/${detailId}`);
-            if (!res.ok) {
-                alert('Impossible de récupérer les détails du bulletin');
+            // 1. Essayer d'abord le PDF côté serveur
+            const url = `/api/bulletin/${detailId}.pdf`;
+            const res = await fetch(url, { credentials: 'same-origin' });
+
+            if (res.ok) {
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `bulletin_${employeNom.replace(/\s/g, '_')}.pdf`;
+                a.click();
+                URL.revokeObjectURL(a.href);
                 return;
             }
-            const d = await res.json();
 
-            // Créer un conteneur dans le DOM (nécessaire pour html2pdf)
+            // 2. Secours : générer côté navigateur avec html2pdf
+            console.warn('PDF serveur indisponible, génération locale...');
             const element = document.createElement('div');
             element.style.padding = '30px';
             element.style.fontFamily = 'Arial, sans-serif';
-            element.style.backgroundColor = 'white';
-            element.style.color = '#000';
-            element.style.width = '190mm';
-
             element.innerHTML = `
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <h1 style="color: #175c52; font-size: 22px; margin: 0;">🇲🇱 Paie Mali</h1>
-                    <p style="font-size: 12px; color: #666; margin: 4px 0;">Bulletin de paie</p>
-                </div>
-
-                <div style="border-top: 2px solid #175c52; margin: 15px 0;"></div>
-
-                <table style="width: 100%; font-size: 13px; margin-bottom: 15px;">
-                    <tr>
-                        <td><strong>Employé :</strong> ${d.employe}</td>
-                        <td style="text-align: right;"><strong>Période :</strong> ${d.mois || 'Janvier'} ${d.annee || 2026}</td>
-                    </tr>
-                </table>
-
-                <div style="background: #f0fdf4; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
-                    <h3 style="color: #166534; font-size: 15px; margin: 0 0 8px 0;">👤 Ce que le salarié reçoit</h3>
-                    <table style="width: 100%; font-size: 13px;">
-                        <tr><td>Salaire brut</td><td style="text-align: right;">${salaireBrut.toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>− INPS salarié (3,6 %)</td><td style="text-align: right;">− ${(d.inps_salarie || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>− AMO salarié (3,06 %)</td><td style="text-align: right;">− ${(d.amo_salarie || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>− Impôt ITS</td><td style="text-align: right;">− ${its.toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr style="border-top: 1px solid #166534; font-weight: bold;">
-                            <td style="padding-top: 6px;">Net à payer</td>
-                            <td style="text-align: right; padding-top: 6px; color: #166534;">${salaireNet.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
-                    <h3 style="color: #92400e; font-size: 15px; margin: 0 0 8px 0;">🏢 Charges patronales</h3>
-                    <table style="width: 100%; font-size: 13px;">
-                        <tr><td>INPS patronal</td><td style="text-align: right;">${(d.inps_patronal || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>AMO patronal</td><td style="text-align: right;">${(d.amo_patronal || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>CFE (3,5 %)</td><td style="text-align: right;">${(d.cfe || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>TFP (2 %)</td><td style="text-align: right;">${(d.tfp || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>TEJ (2 %)</td><td style="text-align: right;">${(d.tej || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>TL (1 %)</td><td style="text-align: right;">${(d.tl || 0).toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr style="border-top: 1px solid #92400e; font-weight: bold;">
-                            <td style="padding-top: 6px;">Total charges</td>
-                            <td style="text-align: right; padding-top: 6px;">${chargesPat.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div style="background: #dbeafe; padding: 12px; border-radius: 6px;">
-                    <h3 style="color: #1e40af; font-size: 15px; margin: 0 0 8px 0;">💼 Coût total employeur</h3>
-                    <table style="width: 100%; font-size: 13px;">
-                        <tr><td>Salaire brut</td><td style="text-align: right;">${salaireBrut.toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr><td>+ Charges patronales</td><td style="text-align: right;">+ ${chargesPat.toLocaleString('fr-FR')} FCFA</td></tr>
-                        <tr style="border-top: 1px solid #1e40af; font-weight: bold;">
-                            <td style="padding-top: 6px;">Coût total</td>
-                            <td style="text-align: right; padding-top: 6px; color: #1e40af;">${(d.cout_employeur || salaireBrut + chargesPat).toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                    </table>
-                </div>
-
-                <p style="text-align: center; font-size: 10px; color: #999; margin-top: 20px;">
-                    Document généré par Paie Mali — ${new Date().toLocaleDateString('fr-FR')}
-                </p>
+                <h1 style="color:#175c52;text-align:center;">🇲🇱 Paie Mali</h1>
+                <p style="text-align:center;color:#666;">Bulletin de paie</p>
+                <hr>
+                <p><strong>Employé :</strong> ${employeNom}</p>
+                <p>Salaire brut : ${salaireBrut.toLocaleString('fr-FR')} FCFA</p>
+                <p>Impôt ITS : -${its.toLocaleString('fr-FR')} FCFA</p>
+                <p><strong>Net à payer : ${salaireNet.toLocaleString('fr-FR')} FCFA</strong></p>
+                <hr>
+                <p>Charges patronales : ${chargesPat.toLocaleString('fr-FR')} FCFA</p>
             `;
-
-            // Ajouter temporairement au DOM (hors écran)
-            element.style.position = 'absolute';
-            element.style.left = '-9999px';
-            document.body.appendChild(element);
-
             const opt = {
                 margin: 10,
                 filename: `bulletin_${employeNom.replace(/\s/g, '_')}.pdf`,
@@ -375,12 +322,7 @@
                 html2canvas: { scale: 2, useCORS: true },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
             };
-
-            try {
-                await html2pdf().set(opt).from(element).save();
-            } finally {
-                document.body.removeChild(element);
-            }
+            await html2pdf().set(opt).from(element).save();
         }
         async function chargerHistorique() {
             if (!entrepriseActive) return;
