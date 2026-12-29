@@ -364,10 +364,46 @@ app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
     }
 });
 
+// Récupérer un détail de paie complet (pour le bulletin PDF)
+app.get('/api/details-paie/:id', requireAuth, (req, res) => {
+    try {
+        const detail = db.prepare(`
+            SELECT d.*, e.nom, e.prenom, p.mois, p.annee
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            JOIN paies p ON d.paie_id = p.id
+            WHERE d.id = ? AND p.entreprise_id = ?
+        `).get(req.params.id, req.session.entrepriseId);
+
+        if (!detail) return res.status(404).json({ error: 'Détail introuvable' });
+
+        res.json({
+            id: detail.id,
+            employe: `${detail.prenom} ${detail.nom}`,
+            mois: detail.mois,
+            annee: detail.annee,
+            salaire_brut: detail.salaire_brut,
+            inps_salarie: detail.inps_salarie,
+            amo_salarie: detail.amo_salarie,
+            its: detail.its,
+            salaire_net: detail.salaire_net,
+            inps_patronal: detail.inps_patronal,
+            amo_patronal: detail.amo_patronal,
+            cfe: detail.cfe,
+            tfp: detail.tfp,
+            tej: detail.tej,
+            tl: detail.tl,
+            total_charges_patronales: detail.total_charges_patronales,
+            cout_employeur: detail.cout_employeur
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
 // ============================================
 // 5. DÉMARRAGE
 // ============================================
-
 app.listen(PORT, () => {
     console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
     console.log(`🔐 Auth : http://localhost:${PORT}/auth.html`);
