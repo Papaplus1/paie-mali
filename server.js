@@ -18,6 +18,16 @@ const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
+const nodemailer = require('nodemailer');
+
+// Configuration du transporteur email (exemple avec Gmail)
+const transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+        user: process.env.EMAIL_USER, // ex: krasotashop24@gmail.com
+        pass: process.env.EMAIL_PASS  // mot de passe d'application Gmail (pas le mot de passe du compte)
+    }
+});
 // ============================================
 // BASE DE DONNÉES
 // ============================================
@@ -174,7 +184,7 @@ app.post('/api/utilisateurs', requireAuth, async (req, res) => {
 });
 
 // Demander un code
-app.post('/api/auth/mot-de-passe-oublie', (req, res) => {
+app.post('/api/auth/mot-de-passe-oublie', async (req, res) => {
     const { email } = req.body;
     const user = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email)
         || db.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(email);
@@ -186,8 +196,19 @@ app.post('/api/auth/mot-de-passe-oublie', (req, res) => {
     db.prepare('DELETE FROM reinitialisations WHERE email = ?').run(email);
     db.prepare('INSERT INTO reinitialisations (email, code, expire_at) VALUES (?, ?, ?)').run(email, code, expire);
 
-    // En attendant l'email/WhatsApp, on renvoie le code (à retirer en production)
-    res.json({ message: 'Code généré', code });
+        // Envoyer l'email
+    try {
+        await transporter.sendMail({
+            from: `"Paie Mali" <${process.env.EMAIL_USER}>`,
+            to: email,
+            subject: 'Réinitialisation de votre mot de passe — Paie Mali',
+            text: `Bonjour,\n\nVoici votre code de réinitialisation : ${code}\n\nCe code expire dans 15 minutes.\n\nL'équipe Paie Mali`
+        });
+        res.json({ message: 'Code envoyé par email' });
+    } catch (err) {
+        console.error('Erreur envoi email:', err);
+        res.status(500).json({ error: 'Impossible d\'envoyer l\'email' });
+    }
 });
 
 // Réinitialiser
