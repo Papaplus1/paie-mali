@@ -13,7 +13,9 @@
     </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
-
+<div id="offline-banner" class="hidden bg-amber-100 text-amber-800 text-center text-xs py-1">
+    ⚠️ Vous êtes hors ligne. Les modifications seront synchronisées dès le retour du réseau.
+</div>
     <!-- Barre de navigation -->
 <nav class="bg-[#0F766E] text-white px-6 py-4 flex justify-between items-center shadow-sm">
     <a href="/" class="flex items-center gap-2">
@@ -185,9 +187,23 @@
             document.getElementById('section-resultats').style.display = 'none';
             document.getElementById('nav-entreprise').textContent = nom;
 
-            const res = await fetch(`/api/employes/${id}`);
-            const employes = await res.json();
             const div = document.getElementById('liste-employes');
+            let employes = [];
+
+            try {
+                const res = await fetch(`/api/employes/${id}`);
+                employes = await res.json();
+                localStorage.setItem(`employes_${id}`, JSON.stringify(employes));
+            } catch (e) {
+                const cached = localStorage.getItem(`employes_${id}`);
+                if (cached) {
+                    employes = JSON.parse(cached);
+                    console.warn('Employés chargés depuis le cache hors ligne');
+                } else {
+                    div.innerHTML = '<p class="text-red-500 text-sm">Impossible de charger les employés (hors ligne).</p>';
+                    return;
+                }
+            }
 
             if (employes.length === 0) {
                 div.innerHTML = '<p class="text-gray-400 text-sm">Aucun employé. Ajoutez-en un.</p>';
@@ -360,9 +376,23 @@
         }
         async function chargerHistorique() {
             if (!entrepriseActive) return;
-            const res = await fetch(`/api/paies/entreprise/${entrepriseActive.id}`);
-            const paies = await res.json();
             const div = document.getElementById('historique-paies');
+            let paies = [];
+
+            try {
+                const res = await fetch(`/api/paies/entreprise/${entrepriseActive.id}`);
+                paies = await res.json();
+                localStorage.setItem(`paies_${entrepriseActive.id}`, JSON.stringify(paies));
+            } catch (e) {
+                const cached = localStorage.getItem(`paies_${entrepriseActive.id}`);
+                if (cached) {
+                    paies = JSON.parse(cached);
+                    console.warn('Historique chargé depuis le cache hors ligne');
+                } else {
+                    div.innerHTML = '<p class="text-red-500 text-sm">Impossible de charger l\'historique (hors ligne).</p>';
+                    return;
+                }
+            }
 
             if (paies.length === 0) {
                 div.innerHTML = '<p class="text-gray-400 text-sm">Aucune paie enregistrée.</p>';
@@ -472,49 +502,76 @@ async function sauvegarderParametres() {
     }
 }
         async function afficherPaie(paieId) {
-    const res = await fetch(`/api/paies/${paieId}`);
-    const data = await res.json();
-    if (!res.ok) { alert(data.error || 'Erreur'); return; }
+            const div = document.getElementById('resultats-paie');
+            let data = null;
 
-    document.getElementById('section-resultats').style.display = 'block';
-    const div = document.getElementById('resultats-paie');
+            try {
+                const res = await fetch(`/api/paies/${paieId}`);
+                data = await res.json();
+                if (!res.ok) { alert(data.error || 'Erreur'); return; }
+                localStorage.setItem(`paie_${paieId}`, JSON.stringify(data));
+            } catch (e) {
+                const cached = localStorage.getItem(`paie_${paieId}`);
+                if (cached) {
+                    data = JSON.parse(cached);
+                    console.warn('Paie chargée depuis le cache hors ligne');
+                } else {
+                    div.innerHTML = '<p class="text-red-500 text-sm">Impossible de charger la paie (hors ligne).</p>';
+                    return;
+                }
+            }
 
-    div.innerHTML = data.details.map(d => {
-        const paye = d.paiement_confirme === 1;
-        const badge = paye
-            ? `<span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded">✅ Payé (${d.mode_paiement})</span>`
-            : `<span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">⏳ Non payé</span>`;
+            document.getElementById('section-resultats').style.display = 'block';
+            document.getElementById('section-employes').style.display = 'block';
+            document.getElementById('section-impots').style.display = 'none';
 
-        return `
-        <div class="py-4 border-b last:border-0">
-            <div class="flex justify-between items-start">
-                <div class="font-semibold text-slate-800 mb-2">${d.employe}</div>
-                ${badge}
-            </div>
-            <div class="grid grid-cols-2 gap-2 text-sm">
-                <div>Brut : <span class="font-mono">${d.salaireBrut.toLocaleString('fr-FR')} FCFA</span></div>
-                <div>Net : <span class="font-mono font-bold text-[#0F766E]">${d.salaireNet.toLocaleString('fr-FR')} FCFA</span></div>
-                <div>ITS : <span class="font-mono">${d.its.toLocaleString('fr-FR')} FCFA</span></div>
-                <div>Charges patronales : <span class="font-mono">${d.totalChargesPatronales.toLocaleString('fr-FR')} FCFA</span></div>
-            </div>
-            <div class="mt-2 flex gap-2">
-                ${!paye ? `
-                    <button onclick="payerDetail(${d.id}, 'espèces', ${paieId})" class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2 py-1 rounded">💵 Espèces</button>
-                    <button onclick="payerDetail(${d.id}, 'orange_money', ${paieId})" class="text-xs bg-orange-50 text-orange-800 border border-orange-200 px-2 py-1 rounded">📱 Orange Money</button>
-                    <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded">🌊 Wave</button>
-                ` : ''}
-                <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-1 rounded">📄 Bulletin PDF</button>
-            </div>
-        </div>
-        `;
-    }).join('');
+            div.innerHTML = data.details.map(d => {
+                const paye = d.paiement_confirme === 1;
+                const badge = paye
+                    ? `<span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded">✅ Payé (${d.mode_paiement})</span>`
+                    : `<span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">⏳ Non payé</span>`;
 
-    chargerHistorique();
-}
+                return `
+                <div class="py-4 border-b last:border-0">
+                    <div class="flex justify-between items-start">
+                        <div class="font-semibold text-slate-800 mb-2">${d.employe}</div>
+                        ${badge}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>Brut : <span class="font-mono">${d.salaireBrut.toLocaleString('fr-FR')} FCFA</span></div>
+                        <div>Net : <span class="font-mono font-bold text-[#0F766E]">${d.salaireNet.toLocaleString('fr-FR')} FCFA</span></div>
+                        <div>ITS : <span class="font-mono">${d.its.toLocaleString('fr-FR')} FCFA</span></div>
+                        <div>Charges patronales : <span class="font-mono">${d.totalChargesPatronales.toLocaleString('fr-FR')} FCFA</span></div>
+                    </div>
+                    <div class="mt-2 flex gap-2">
+                        ${!paye ? `
+                            <button onclick="payerDetail(${d.id}, 'espèces', ${paieId})" class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2 py-1 rounded">💵 Espèces</button>
+                            <button onclick="payerDetail(${d.id}, 'orange_money', ${paieId})" class="text-xs bg-orange-50 text-orange-800 border border-orange-200 px-2 py-1 rounded">📱 Orange Money</button>
+                            <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded">🌊 Wave</button>
+                        ` : ''}
+                        <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-1 rounded">📄 Bulletin PDF</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            chargerHistorique();
+        }
         async function deconnexion() {
             await fetch('/api/auth/deconnexion', { method: 'POST' });
             window.location.href = '/auth.html';
         }
+        function majStatutReseau() {
+            const banner = document.getElementById('offline-banner');
+            if (navigator.onLine) {
+                banner.classList.add('hidden');
+            } else {
+                banner.classList.remove('hidden');
+            }
+        }
+        window.addEventListener('online', majStatutReseau);
+        window.addEventListener('offline', majStatutReseau);
+        majStatutReseau();
         // Démarrer
         chargerEntreprises();
 
@@ -532,5 +589,14 @@ async function sauvegarderParametres() {
         </div>
     </div>
 </div>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').then(() => {
+                console.log('✅ Service Worker enregistré');
+            }).catch((err) => {
+                console.warn('Service Worker non enregistré:', err);
+            });
+        }
+    </script>
 </body>
 </html>
