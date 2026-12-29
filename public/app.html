@@ -149,6 +149,8 @@
                 <option value="marié">Marié(e)</option>
             </select>
             <input id="emp-enfants" type="number" placeholder="Nombre d'enfants" value="0" class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
+            <input id="emp-om" placeholder="Numéro Orange Money (optionnel)" class="w-full border border-slate-200 rounded-lg px-3 py-2 mb-3">
+            <input id="emp-wave" placeholder="Numéro Wave (optionnel)" class="w-full border border-slate-200 rounded-lg px-3 py-2 mb-3">
             <div class="flex justify-end gap-2">
                 <button onclick="fermerModale('modal-employe')" class="px-4 py-2 text-gray-600">Annuler</button>
                 <button onclick="creerEmploye()" class="bg-[#0F766E] text-white px-4 py-2 rounded-lg">Ajouter</button>
@@ -249,13 +251,15 @@
             const nom = document.getElementById('ent-nom').value;
             const email = document.getElementById('ent-email').value;
             const telephone = document.getElementById('ent-telephone').value;
+            const numero_orange_money = document.getElementById('emp-om').value;
+            const numero_wave = document.getElementById('emp-wave').value;
 
             if (!nom || !email) { alert('Nom et email obligatoires'); return; }
 
             await fetch('/api/entreprises', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nom, email, telephone })
+                body: JSON.stringify({ nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave })
             });
 
             fermerModale('modal-entreprise');
@@ -488,13 +492,19 @@
                 return;
             }
 
-            // Récupérer les détails de la paie active pour trouver le detailId de cet employé
-            const res = await fetch(`/api/paies/${paieActiveId}`);
-            const data = await res.json();
-            if (!res.ok) { alert(data.error || 'Erreur'); return; }
+            // Récupérer les détails de la paie active
+            let data;
+            try {
+                const res = await fetch(`/api/paies/${paieActiveId}`);
+                data = await res.json();
+                if (!res.ok) { alert(data.error || 'Erreur'); return; }
+            } catch (e) {
+                const cached = localStorage.getItem(`paie_${paieActiveId}`);
+                if (!cached) { alert("Impossible de charger la paie (hors ligne)."); return; }
+                data = JSON.parse(cached);
+            }
 
             // Trouver le détail correspondant à cet employé
-            // On suppose que data.details contient les infos avec employe_id ou qu'on peut faire le lien via le nom
             const detail = data.details.find(d => d.employe === nomComplet);
             if (!detail) {
                 alert("Cet employé n'est pas dans la paie active. Lancez d'abord la paie.");
@@ -504,8 +514,27 @@
             salarieEnCours = { employeId, nomComplet };
             detailIdEnCours = detail.id;
 
+            // Remplir les champs de la modale
             document.getElementById('paiement-nom').textContent = nomComplet;
-            document.getElementById('paiement-brut').textContent = salaireBrut.toLocaleString('fr-FR');
+            document.getElementById('paiement-periode').textContent = `${data.paie.mois} ${data.paie.annee}`;
+
+            document.getElementById('paiement-brut').textContent = detail.salaireBrut.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-inps').textContent = '-' + detail.inpsSalarie.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-amo').textContent = '-' + detail.amoSalarie.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-its').textContent = '-' + detail.its.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-net').textContent = detail.salaireNet.toLocaleString('fr-FR') + ' FCFA';
+
+            document.getElementById('paiement-inps-pat').textContent = detail.inpsPatronal.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-amo-pat').textContent = detail.amoPatronal.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-cfe').textContent = detail.cfe.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-tfp').textContent = detail.tfp.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-tej').textContent = detail.tej.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-tl').textContent = detail.tl.toLocaleString('fr-FR') + ' FCFA';
+            document.getElementById('paiement-charges-pat').textContent = detail.totalChargesPatronales.toLocaleString('fr-FR') + ' FCFA';
+
+            document.getElementById('paiement-cout-total').textContent = detail.coutEmployeur.toLocaleString('fr-FR') + ' FCFA';
+
+            // Ouvrir la modale
             document.getElementById('modal-paiement').classList.remove('hidden');
             document.getElementById('modal-paiement').classList.add('flex');
         }
@@ -654,20 +683,98 @@
             });
         }
     </script>
-    <!-- Modale : Paiement salarié -->
+    <!-- Modale : Paiement salarié (détails complets) -->
     <div id="modal-paiement" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
-            <h3 class="text-xl font-bold mb-2" id="paiement-nom">Paiement</h3>
-            <p class="text-sm text-slate-500 mb-4">Salaire brut : <span id="paiement-brut" class="font-mono"></span> FCFA</p>
-            
-            <div class="space-y-2">
-                <button onclick="confirmerPaiement('espèces')" class="w-full bg-amber-50 text-amber-800 border border-amber-200 py-2 rounded-lg text-sm font-medium">💵 Espèces</button>
-                <button onclick="confirmerPaiement('orange_money')" class="w-full bg-orange-50 text-orange-800 border border-orange-200 py-2 rounded-lg text-sm font-medium">📱 Orange Money</button>
-                <button onclick="confirmerPaiement('wave')" class="w-full bg-indigo-50 text-indigo-800 border border-indigo-200 py-2 rounded-lg text-sm font-medium">🌊 Wave</button>
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="text-xl font-bold text-slate-800" id="paiement-nom">Paiement</h3>
+                    <p class="text-xs text-slate-500" id="paiement-periode"></p>
+                </div>
+                <button onclick="fermerModale('modal-paiement')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
             </div>
 
-            <div class="mt-4 flex justify-end">
-                <button onclick="fermerModale('modal-paiement')" class="px-4 py-2 text-slate-600 text-sm">Annuler</button>
+            <!-- Section salarié -->
+            <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 mb-3">
+                <h4 class="text-sm font-bold text-emerald-800 mb-2">👤 Ce que le salarié reçoit</h4>
+                <div class="space-y-1 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-slate-600">Salaire brut</span>
+                        <span class="font-mono font-semibold" id="paiement-brut"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>− INPS salarié (3,6 %)</span>
+                        <span class="font-mono" id="paiement-inps"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>− AMO salarié (3,06 %)</span>
+                        <span class="font-mono" id="paiement-amo"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>− Impôt ITS</span>
+                        <span class="font-mono" id="paiement-its"></span>
+                    </div>
+                    <div class="flex justify-between border-t border-emerald-200 pt-2 mt-2 font-bold text-emerald-800">
+                        <span>Net à payer</span>
+                        <span class="font-mono text-lg" id="paiement-net"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section patronale -->
+            <div class="bg-amber-50 border border-amber-100 rounded-xl p-4 mb-3">
+                <h4 class="text-sm font-bold text-amber-800 mb-2">🏢 Charges patronales</h4>
+                <div class="space-y-1 text-sm">
+                    <div class="flex justify-between text-slate-600">
+                        <span>INPS patronal</span>
+                        <span class="font-mono" id="paiement-inps-pat"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>AMO patronal</span>
+                        <span class="font-mono" id="paiement-amo-pat"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>CFE (3,5 %)</span>
+                        <span class="font-mono" id="paiement-cfe"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>TFP (2 %)</span>
+                        <span class="font-mono" id="paiement-tfp"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>TEJ (2 %)</span>
+                        <span class="font-mono" id="paiement-tej"></span>
+                    </div>
+                    <div class="flex justify-between text-slate-600">
+                        <span>TL (1 %)</span>
+                        <span class="font-mono" id="paiement-tl"></span>
+                    </div>
+                    <div class="flex justify-between border-t border-amber-200 pt-2 mt-2 font-bold text-amber-800">
+                        <span>Total charges</span>
+                        <span class="font-mono" id="paiement-charges-pat"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Coût total employeur -->
+            <div class="bg-sky-50 border border-sky-100 rounded-xl p-4 mb-4">
+                <div class="flex justify-between font-bold text-sky-800">
+                    <span>💼 Coût total employeur</span>
+                    <span class="font-mono" id="paiement-cout-total"></span>
+                </div>
+            </div>
+
+            <!-- Boutons de paiement -->
+            <div class="space-y-2">
+                <button onclick="confirmerPaiement('espèces')" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 py-2.5 rounded-xl text-sm font-medium transition">
+                    💵 Payer en espèces
+                </button>
+                <button onclick="confirmerPaiement('orange_money')" class="w-full bg-orange-100 hover:bg-orange-200 text-orange-900 border border-orange-200 py-2.5 rounded-xl text-sm font-medium transition">
+                    📱 Payer via Orange Money
+                </button>
+                <button onclick="confirmerPaiement('wave')" class="w-full bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-200 py-2.5 rounded-xl text-sm font-medium transition">
+                    🌊 Payer via Wave
+                </button>
             </div>
         </div>
     </div>
