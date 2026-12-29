@@ -7,10 +7,18 @@ const URLS_TO_CACHE = [
     'https://cdn.tailwindcss.com'
 ];
 
-// Installation : mise en cache des pages principales
+// Installation : mise en cache individuelle (ne bloque pas si un fichier échoue)
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(URLS_TO_CACHE))
+        caches.open(CACHE_NAME).then(async (cache) => {
+            for (const url of URLS_TO_CACHE) {
+                try {
+                    await cache.add(url);
+                } catch (err) {
+                    console.warn(`⚠️ Impossible de mettre en cache : ${url}`, err);
+                }
+            }
+        })
     );
     self.skipWaiting();
 });
