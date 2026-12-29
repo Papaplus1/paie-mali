@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <title>Paie Mali — Tableau de bord</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -14,7 +15,22 @@
 
     <!-- Barre de navigation -->
     <nav class="bg-teal-800 text-white px-6 py-4 flex justify-between items-center">
-        <div class="font-bold text-xl">🇲🇱 Paie Mali</div>
+        <div class="flex items-center gap-2">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" class="w-8 h-8">
+        <defs>
+            <linearGradient id="logo-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0F766E"/>
+                <stop offset="100%" stop-color="#0284C7"/>
+            </linearGradient>
+        </defs>
+        <rect x="4" y="4" width="40" height="40" rx="12" fill="url(#logo-grad)"/>
+        <circle cx="24" cy="24" r="11" stroke="white" stroke-width="2" stroke-dasharray="4 3" opacity="0.4"/>
+        <path d="M19 29V19H25M19 24H23" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M27 29V19" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M30 26L32 28L36 23" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+<span class="logo-text text-xl font-bold text-brand">Paie Mali</span>
+</div>
         <div class="flex items-center gap-4">
             <span class="text-sm opacity-80">Tableau de bord</span>
             <button onclick="deconnexion()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
