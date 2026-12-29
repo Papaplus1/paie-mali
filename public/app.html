@@ -7,25 +7,21 @@
     <title>Paie Mali — Tableau de bord</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; }
     </style>
+    
     <style>
-    @media (max-width: 639px) {
-        .logo-text { display: none !important; }
-    }
-</style>
-    <style>
-    @media (max-width: 639px) {
-        .logo-text { display: none !important; }
-        .nav-links { display: none; }
-        .nav-mobile { display: flex; }
-    }
-    @media (min-width: 640px) {
-        .nav-mobile { display: none; }
-    }
-</style>
+        @media (max-width: 639px) {
+            .logo-text { display: none !important; }
+            .nav-links { display: none; }
+            .nav-mobile { display: flex; }
+        }
+        @media (min-width: 640px) {
+            .nav-mobile { display: none; }
+        }
+    </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
 <div id="offline-banner" class="hidden bg-amber-100 text-amber-800 text-center text-xs py-1">
@@ -530,7 +526,18 @@
                 alert('Erreur lors du paiement');
             }
         }
-
+        async function ouvrirParametres() {
+            const res = await fetch('/api/entreprises');
+            const entreprises = await res.json();
+            if (entreprises.length > 0) {
+                const e = entreprises[0];
+                document.getElementById('param-nif').value = e.nif || '';
+                document.getElementById('param-adresse').value = e.adresse || '';
+                document.getElementById('param-telephone').value = e.telephone || '';
+            }
+            document.getElementById('modal-parametres').classList.remove('hidden');
+            document.getElementById('modal-parametres').classList.add('flex');
+        }
         async function sauvegarderParametres() {
             const nif = document.getElementById('param-nif').value;
             const adresse = document.getElementById('param-adresse').value;
