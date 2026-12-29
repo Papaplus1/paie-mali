@@ -362,51 +362,51 @@
                     <span>${p.mois} ${p.annee}</span>
                     <div class="flex items-center gap-2">
                         <span class="text-xs bg-gray-100 px-2 py-1 rounded">${p.statut}</span>
-                        <button onclick="afficherPaie(${p.id})" class="text-xs text-teal-700 hover:underline">Voir</button>
+                        <button onclick="afficherPaie(${p.id})" class="text-xs text-[#0F766E] hover:underline">Voir</button>
                     </div>
                 </div>
             `).join('');
         }
         async function afficherPaie(paieId) {
-            const res = await fetch(`/api/paies/${paieId}`);
-            const data = await res.json();
-            if (!res.ok) { alert(data.error || 'Erreur'); return; }
+    const res = await fetch(`/api/paies/${paieId}`);
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Erreur'); return; }
 
-            document.getElementById('section-resultats').style.display = 'block';
-            const div = document.getElementById('resultats-paie');
+    document.getElementById('section-resultats').style.display = 'block';
+    const div = document.getElementById('resultats-paie');
 
-            div.innerHTML = data.details.map(d => {
-                const paye = d.paiement_confirme === 1;
-                const badge = paye
-                    ? `<span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded">✅ Payé (${d.mode_paiement})</span>`
-                    : `<span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">⏳ Non payé</span>`;
+    div.innerHTML = data.details.map(d => {
+        const paye = d.paiement_confirme === 1;
+        const badge = paye
+            ? `<span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded">✅ Payé (${d.mode_paiement})</span>`
+            : `<span class="text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded">⏳ Non payé</span>`;
 
-                return `
-                <div class="py-4 border-b last:border-0">
-                    <div class="flex justify-between items-start">
-                        <div class="font-semibold text-slate-800 mb-2">${d.employe}</div>
-                        ${badge}
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-sm">
-                        <div>Brut : <span class="font-mono">${d.salaireBrut.toLocaleString('fr-FR')} FCFA</span></div>
-                        <div>Net : <span class="font-mono font-bold text-teal-800">${d.salaireNet.toLocaleString('fr-FR')} FCFA</span></div>
-                        <div>ITS : <span class="font-mono">${d.its.toLocaleString('fr-FR')} FCFA</span></div>
-                        <div>Charges patronales : <span class="font-mono">${d.totalChargesPatronales.toLocaleString('fr-FR')} FCFA</span></div>
-                    </div>
-                    <div class="mt-2 flex gap-2">
-                        ${!paye ? `
-                            <button onclick="payerDetail(${d.id}, 'espèces', ${paieId})" class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2 py-1 rounded">💵 Espèces</button>
-                            <button onclick="payerDetail(${d.id}, 'orange_money', ${paieId})" class="text-xs bg-orange-50 text-orange-800 border border-orange-200 px-2 py-1 rounded">📱 Orange Money</button>
-                            <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded">🌊 Wave</button>
-                        ` : ''}
-                        <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-1 rounded">📄 Bulletin PDF</button>
-                    </div>
-                </div>
-                `;
-            }).join('');
+        return `
+        <div class="py-4 border-b last:border-0">
+            <div class="flex justify-between items-start">
+                <div class="font-semibold text-slate-800 mb-2">${d.employe}</div>
+                ${badge}
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-sm">
+                <div>Brut : <span class="font-mono">${d.salaireBrut.toLocaleString('fr-FR')} FCFA</span></div>
+                <div>Net : <span class="font-mono font-bold text-[#0F766E]">${d.salaireNet.toLocaleString('fr-FR')} FCFA</span></div>
+                <div>ITS : <span class="font-mono">${d.its.toLocaleString('fr-FR')} FCFA</span></div>
+                <div>Charges patronales : <span class="font-mono">${d.totalChargesPatronales.toLocaleString('fr-FR')} FCFA</span></div>
+            </div>
+            <div class="mt-2 flex gap-2">
+                ${!paye ? `
+                    <button onclick="payerDetail(${d.id}, 'espèces', ${paieId})" class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2 py-1 rounded">💵 Espèces</button>
+                    <button onclick="payerDetail(${d.id}, 'orange_money', ${paieId})" class="text-xs bg-orange-50 text-orange-800 border border-orange-200 px-2 py-1 rounded">📱 Orange Money</button>
+                    <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded">🌊 Wave</button>
+                ` : ''}
+                <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-1 rounded">📄 Bulletin PDF</button>
+            </div>
+        </div>
+        `;
+    }).join('');
 
-            chargerHistorique();
-        }
+    chargerHistorique();
+}
         async function deconnexion() {
             await fetch('/api/auth/deconnexion', { method: 'POST' });
             window.location.href = '/auth.html';

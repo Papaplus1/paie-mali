@@ -443,9 +443,14 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
         doc.moveDown();
 
         // Infos employé
+                // Infos employé et date du jour
+        const aujourdHui = new Date().toLocaleDateString('fr-FR', {
+            day: '2-digit', month: 'long', year: 'numeric'
+        });
         doc.fontSize(11).fillColor('#000000');
         doc.text(`Employé : ${detail.prenom} ${detail.nom}`);
         doc.text(`Période : ${detail.mois} ${detail.annee}`);
+        doc.text(`Date d'édition : ${aujourdHui}`);
         doc.moveDown();
 
         // Section salarié
