@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS taux (
 
 -- Plans d'abonnement
 INSERT INTO plans (nom, max_employes, prix_mensuel, description) VALUES
-('Gratuit', 5, 0, 'Pour découvrir le logiciel'),
+('Gratuit', 3, 0, 'Pour découvrir le logiciel'),
 ('Starter', 20, 40000, 'Pour les petites PME'),
 ('Pro', 50, 100000, 'Pour les PME en croissance'),
 ('Entreprise', 200, 300000, 'Pour les grandes entreprises');

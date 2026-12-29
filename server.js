@@ -31,6 +31,8 @@ if (!tableExist && fs.existsSync('schema.sql')) {
     db.exec(schema);
     console.log('✅ Base de données initialisée automatiquement');
 }
+// S'assurer que la limite du plan Gratuit est à 3 employés (après création des tables)
+db.prepare("UPDATE plans SET max_employes = 3 WHERE nom = 'Gratuit'").run();
 
 // ============================================
 // MIDDLEWARES GÉNÉRAUX
