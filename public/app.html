@@ -37,6 +37,9 @@
             <button onclick="deconnexion()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
                 Déconnexion
             </button>
+            <button onclick="ouvrirParametres()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
+    ⚙️ Paramètres
+            </button>
         </div>
         <button onclick="afficherSectionImpots()" class="text-sm bg-teal-700 hover:bg-teal-600 px-3 py-1 rounded">
     Impôts DGI
@@ -437,6 +440,37 @@
                 </div>
             `;
         }
+        async function ouvrirParametres() {
+    const res = await fetch('/api/entreprises');
+    const entreprises = await res.json();
+    if (entreprises.length > 0) {
+        const e = entreprises[0];
+        document.getElementById('param-nif').value = e.nif || '';
+        document.getElementById('param-adresse').value = e.adresse || '';
+        document.getElementById('param-telephone').value = e.telephone || '';
+    }
+    document.getElementById('modal-parametres').classList.remove('hidden');
+    document.getElementById('modal-parametres').classList.add('flex');
+}
+
+async function sauvegarderParametres() {
+    const nif = document.getElementById('param-nif').value;
+    const adresse = document.getElementById('param-adresse').value;
+    const telephone = document.getElementById('param-telephone').value;
+
+    const res = await fetch('/api/entreprises/moi', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nif, adresse, telephone })
+    });
+
+    if (res.ok) {
+        fermerModale('modal-parametres');
+        alert('Paramètres enregistrés');
+    } else {
+        alert('Erreur lors de l\'enregistrement');
+    }
+}
         async function afficherPaie(paieId) {
     const res = await fetch(`/api/paies/${paieId}`);
     const data = await res.json();
@@ -483,6 +517,20 @@
         }
         // Démarrer
         chargerEntreprises();
+
     </script>
+    <!-- Modale : Paramètres entreprise -->
+<div id="modal-parametres" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+        <h3 class="text-xl font-bold mb-4">Paramètres de l'entreprise</h3>
+        <input id="param-nif" placeholder="NIF (Numéro d'Identification Fiscale)" class="w-full border rounded-lg px-3 py-2 mb-3">
+        <input id="param-adresse" placeholder="Adresse" class="w-full border rounded-lg px-3 py-2 mb-3">
+        <input id="param-telephone" placeholder="Téléphone" class="w-full border rounded-lg px-3 py-2 mb-3">
+        <div class="flex justify-end gap-2">
+            <button onclick="fermerModale('modal-parametres')" class="px-4 py-2 text-gray-600">Annuler</button>
+            <button onclick="sauvegarderParametres()" class="bg-[#0F766E] text-white px-4 py-2 rounded-lg">Enregistrer</button>
+        </div>
+    </div>
+</div>
 </body>
 </html>

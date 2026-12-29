@@ -178,7 +178,7 @@ function requireAuth(req, res, next) {
 // Lister l'entreprise connectée
 app.get('/api/entreprises', requireAuth, (req, res) => {
     try {
-        const row = db.prepare('SELECT id, nom, nif, email, telephone, plan_id FROM entreprises WHERE id = ?').get(req.session.entrepriseId);
+        const row = db.prepare('SELECT id, nom, nif, adresse, email, telephone, plan_id FROM entreprises WHERE id = ?').get(req.session.entrepriseId);
         res.json(row ? [row] : []);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -542,6 +542,21 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
     }
 });
 
+// Mettre à jour les infos de l'entreprise (NIF, adresse, téléphone)
+app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
+    try {
+        const { nif, adresse, telephone } = req.body;
+        db.prepare(`
+            UPDATE entreprises 
+            SET nif = COALESCE(?, nif), adresse = COALESCE(?, adresse), telephone = COALESCE(?, telephone)
+            WHERE id = ?
+        `).run(nif, adresse, telephone, req.session.entrepriseId);
+
+        res.json({ message: 'Informations mises à jour' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // ============================================
 // 5. DÉMARRAGE
 // ============================================
