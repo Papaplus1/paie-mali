@@ -221,19 +221,24 @@
             const situation_familiale = document.getElementById('emp-situation').value;
             const nombre_enfants = parseInt(document.getElementById('emp-enfants').value) || 0;
 
-            if (!nom || !prenom || !salaire_base) { alert('Champs obligatoires manquants'); return; }
+            if (!nom || !prenom || !salaire_base) {
+                alert('Champs obligatoires manquants');
+                return;
+            }
 
             const res = await fetch('/api/employes', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    entreprise_id: entrepriseActive.id,
                     nom, prenom, salaire_base, situation_familiale, nombre_enfants
                 })
             });
 
             const data = await res.json();
-            if (!res.ok) { alert(data.error || 'Erreur'); return; }
+            if (!res.ok) {
+                alert(data.error || 'Erreur');
+                return;
+            }
 
             fermerModale('modal-employe');
             document.getElementById('emp-nom').value = '';
@@ -242,7 +247,7 @@
             ouvrirEntreprise(entrepriseActive.id, entrepriseActive.nom);
         }
 
-                async function lancerPaie() {
+        async function lancerPaie() {
             if (!entrepriseActive) return;
 
             const mois = document.getElementById('paie-mois').value;
@@ -284,7 +289,7 @@
                 alert('Erreur lors du paiement');
             }
         }
-                async function telechargerBulletin(detailId, employeNom, salaireBrut, salaireNet, its, chargesPat) {
+        async function telechargerBulletin(detailId, employeNom, salaireBrut, salaireNet, its, chargesPat) {
             // 1. Essayer d'abord le PDF côté serveur
             const url = `/api/bulletin/${detailId}.pdf`;
             const res = await fetch(url, { credentials: 'same-origin' });

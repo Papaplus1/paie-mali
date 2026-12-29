@@ -1,6 +1,5 @@
 // ============================================
 // SERVER.JS — PAIE MALI
-// Jour 8 : Authentification + routes protégées
 // ============================================
 
 const express = require('express');
@@ -9,6 +8,7 @@ const path = require('path');
 const bcrypt = require('bcrypt');
 const session = require('express-session');
 const PDFDocument = require('pdfkit');
+const fs = require('fs');
 
 const { calculerPaieComplete } = require('./calculs');
 
@@ -24,7 +24,7 @@ const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.pragma('busy_timeout = 5000');
 
-const fs = require('fs');
+// Initialisation automatique si la base est vide
 const tableExist = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='entreprises'").get();
 if (!tableExist && fs.existsSync('schema.sql')) {
     const schema = fs.readFileSync('schema.sql', 'utf8');
@@ -39,11 +39,22 @@ if (!tableExist && fs.existsSync('schema.sql')) {
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static('public'));
 
+// Dossier des sessions : /data sur Render, dossier courant en local
+const SESSION_DIR = process.env.SESSION_DIR || (fs.existsSync('/data') ? '/data' : '.');
+const SQLiteStore = require('better-sqlite3-session-store')(session);
+
 app.use(session({
+    store: new SQLiteStore({
+        client: db,
+        expired: {
+            clear: true,
+            intervalMs: 900000 // 15 minutes
+        }
+    }),
     secret: process.env.SESSION_SECRET || 'paie-mali-secret-2026',
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 24 * 60 * 60 * 1000 } // 24 heures
+    cookie: { maxAge: 24 * 60 * 60 * 1000 }
 }));
 
 // ============================================
@@ -51,7 +62,7 @@ app.use(session({
 // ============================================
 
 app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+    res.redirect('/auth.html');
 });
 
 app.get('/api/test', (req, res) => {
@@ -179,8 +190,9 @@ app.post('/api/employes', requireAuth, (req, res) => {
             return res.status(400).json({ error: 'Champs obligatoires manquants' });
         }
 
-        // Vérifier la limite de sièges
         const entreprise = db.prepare('SELECT plan_id FROM entreprises WHERE id = ?').get(entreprise_id);
+        if (!entreprise) return res.status(404).json({ error: 'Entreprise introuvable' });
+
         const plan = db.prepare('SELECT max_employes FROM plans WHERE id = ?').get(entreprise.plan_id);
         const count = db.prepare('SELECT COUNT(*) as total FROM employes WHERE entreprise_id = ? AND actif = 1').get(entreprise_id).total;
         if (count >= plan.max_employes) {
@@ -224,7 +236,6 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
             return res.status(400).json({ error: 'mois et annee obligatoires' });
         }
 
-        // Vérifier si une paie existe déjà pour ce mois
         const deja = db.prepare(`
             SELECT id FROM paies WHERE entreprise_id = ? AND mois = ? AND annee = ?
         `).get(entreprise_id, mois, annee);
@@ -236,7 +247,6 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
             });
         }
 
-        // Récupérer les employés
         const employes = db.prepare(
             'SELECT * FROM employes WHERE entreprise_id = ? AND actif = 1'
         ).all(entreprise_id);
@@ -247,14 +257,12 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
             });
         }
 
-        // Créer la paie
         const paieResult = db.prepare(`
             INSERT INTO paies (entreprise_id, mois, annee, statut)
             VALUES (?, ?, ?, 'brouillon')
         `).run(entreprise_id, mois, annee);
         const paieId = paieResult.lastInsertRowid;
 
-        // Boucle sur les employés et calcul...
         const details = [];
         for (const emp of employes) {
             const calc = calculerPaieComplete(emp.salaire_base, emp.situation_familiale, emp.nombre_enfants);
@@ -344,7 +352,6 @@ app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
         const { mode_paiement } = req.body;
         if (!mode_paiement) return res.status(400).json({ error: 'mode_paiement obligatoire' });
 
-        // Vérifier que le détail appartient bien à l'entreprise connectée
         const detail = db.prepare(`
             SELECT d.id FROM details_paie d
             JOIN paies p ON d.paie_id = p.id
@@ -365,7 +372,7 @@ app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
     }
 });
 
-// Récupérer un détail de paie complet (pour le bulletin PDF)
+// Récupérer un détail de paie complet
 app.get('/api/details-paie/:id', requireAuth, (req, res) => {
     try {
         const detail = db.prepare(`
@@ -401,6 +408,7 @@ app.get('/api/details-paie/:id', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
 // Générer le bulletin de paie en PDF (côté serveur)
 app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
     try {
@@ -474,9 +482,11 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
 // ============================================
 // 5. DÉMARRAGE
 // ============================================
+
 app.listen(PORT, () => {
     console.log(`🚀 Serveur démarré sur http://localhost:${PORT}`);
     console.log(`🔐 Auth : http://localhost:${PORT}/auth.html`);
