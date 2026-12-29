@@ -124,23 +124,49 @@ app.post('/api/auth/connexion', async (req, res) => {
             return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
         }
 
-        const entreprise = db.prepare('SELECT * FROM entreprises WHERE email = ?').get(email);
-        if (!entreprise) {
-            return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+        // 1. Chercher dans entreprises
+        let user = db.prepare('SELECT * FROM entreprises WHERE email = ?').get(email);
+        if (user) {
+            const ok = await bcrypt.compare(mot_de_passe, user.mot_de_passe);
+            if (!ok) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+            req.session.entrepriseId = user.id;
+            return res.json({ id: user.id, nom: user.nom, message: 'Connexion réussie' });
         }
 
-        const ok = await bcrypt.compare(mot_de_passe, entreprise.mot_de_passe);
-        if (!ok) {
-            return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+        // 2. Chercher dans utilisateurs (comptables)
+        const utilisateur = db.prepare('SELECT * FROM utilisateurs WHERE email = ?').get(email);
+        if (!utilisateur) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+
+        const ok = await bcrypt.compare(mot_de_passe, utilisateur.mot_de_passe);
+        if (!ok) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+
+        req.session.entrepriseId = utilisateur.entreprise_id;
+        req.session.userId = utilisateur.id;
+        req.session.role = utilisateur.role;
+
+        res.json({ id: utilisateur.entreprise_id, nom: 'Comptable', message: 'Connexion réussie' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.post('/api/utilisateurs', requireAuth, async (req, res) => {
+    try {
+        const { nom, email, mot_de_passe } = req.body;
+        if (!email || !mot_de_passe) {
+            return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
         }
 
-        req.session.entrepriseId = entreprise.id;
+        const existe = db.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(email);
+        if (existe) return res.status(409).json({ error: 'Cet email est déjà utilisé' });
 
-        res.json({
-            id: entreprise.id,
-            nom: entreprise.nom,
-            message: 'Connexion réussie'
-        });
+        const hash = await bcrypt.hash(mot_de_passe, 10);
+        const result = db.prepare(`
+            INSERT INTO utilisateurs (entreprise_id, email, mot_de_passe, nom, role)
+            VALUES (?, ?, ?, ?, 'comptable')
+        `).run(req.session.entrepriseId, email, hash, nom || 'Comptable');
+
+        res.status(201).json({ id: result.lastInsertRowid, message: 'Comptable ajouté' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }

@@ -591,6 +591,31 @@
                 alert('Erreur lors de l\'enregistrement');
             }
         }
+        async function inviterComptable() {
+            const nom = document.getElementById('user-nom').value;
+            const email = document.getElementById('user-email').value;
+            const mot_de_passe = document.getElementById('user-mdp').value;
+
+            if (!email || !mot_de_passe) {
+                alert('Email et mot de passe obligatoires');
+                return;
+            }
+
+            const res = await fetch('/api/utilisateurs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nom, email, mot_de_passe })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Comptable invité avec succès ! Il peut se connecter sur /auth.html');
+                document.getElementById('user-nom').value = '';
+                document.getElementById('user-email').value = '';
+                document.getElementById('user-mdp').value = '';
+            } else {
+                alert(data.error || 'Erreur');
+            }
+        }
         async function afficherPaie(paieId) {
             paieActiveId = paieId;
             const div = document.getElementById('resultats-paie');
@@ -720,18 +745,31 @@
 
     </script>
     <!-- Modale : Paramètres entreprise -->
-<div id="modal-parametres" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl p-6 max-w-md w-full">
-        <h3 class="text-xl font-bold mb-4">Paramètres de l'entreprise</h3>
-        <input id="param-nif" placeholder="NIF (Numéro d'Identification Fiscale)" class="w-full border rounded-lg px-3 py-2 mb-3">
-        <input id="param-adresse" placeholder="Adresse" class="w-full border rounded-lg px-3 py-2 mb-3">
-        <input id="param-telephone" placeholder="Téléphone" class="w-full border rounded-lg px-3 py-2 mb-3">
-        <div class="flex justify-end gap-2">
-            <button onclick="fermerModale('modal-parametres')" class="px-4 py-2 text-gray-600">Annuler</button>
-            <button onclick="sauvegarderParametres()" class="bg-[#0F766E] text-white px-4 py-2 rounded-lg">Enregistrer</button>
+    <div id="modal-parametres" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <h3 class="text-xl font-bold mb-4">Paramètres de l'entreprise</h3>
+            
+            <!-- Infos entreprise -->
+            <input id="param-nif" placeholder="NIF (Numéro d'Identification Fiscale)" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <input id="param-adresse" placeholder="Adresse" class="w-full border rounded-lg px-3 py-2 mb-3">
+            <input id="param-telephone" placeholder="Téléphone" class="w-full border rounded-lg px-3 py-2 mb-3">
+            
+            <div class="flex justify-end gap-2 mb-4">
+                <button onclick="fermerModale('modal-parametres')" class="px-4 py-2 text-gray-600">Annuler</button>
+                <button onclick="sauvegarderParametres()" class="bg-[#0F766E] text-white px-4 py-2 rounded-lg">Enregistrer</button>
+            </div>
+
+            <!-- Ligne de séparation -->
+            <hr class="my-4 border-slate-200">
+
+            <!-- Section Inviter un comptable -->
+            <h4 class="font-bold text-slate-700 mb-2">Inviter un comptable</h4>
+            <input id="user-nom" placeholder="Nom du comptable" class="w-full border rounded-lg px-3 py-2 mb-2">
+            <input id="user-email" type="email" placeholder="Email du comptable" class="w-full border rounded-lg px-3 py-2 mb-2">
+            <input id="user-mdp" type="password" placeholder="Mot de passe temporaire" class="w-full border rounded-lg px-3 py-2 mb-2">
+            <button onclick="inviterComptable()" class="bg-[#0284C7] text-white px-4 py-2 rounded-lg text-sm w-full">Inviter</button>
         </div>
     </div>
-</div>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js').then(() => {
