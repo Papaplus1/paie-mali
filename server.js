@@ -647,7 +647,7 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
     }
 });
 // ============================================
-// ÉTAT DES IMPÔTS (ITS) POUR LA DGI
+// ÉTAT DES IMPÔTS (ITS + taxes patronales) POUR LA DGI
 // ============================================
 
 app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
@@ -660,13 +660,29 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             .get(req.session.entrepriseId);
 
         const details = db.prepare(`
-            SELECT d.its, e.nom, e.prenom
+            SELECT d.*, e.nom, e.prenom
             FROM details_paie d
             JOIN employes e ON d.employe_id = e.id
             WHERE d.paie_id = ?
         `).all(req.params.paieId);
 
-        const totalITS = details.reduce((sum, d) => sum + (d.its || 0), 0);
+        // Totaux
+        let totalITS = 0;
+        let totalCFE = 0;
+        let totalTFP = 0;
+        let totalTEJ = 0;
+        let totalTL = 0;
+
+        for (const d of details) {
+            totalITS += d.its || 0;
+            totalCFE += d.cfe || 0;
+            totalTFP += d.tfp || 0;
+            totalTEJ += d.tej || 0;
+            totalTL += d.tl || 0;
+        }
+
+        const totalPatronalDGI = totalCFE + totalTFP + totalTEJ + totalTL;
+        const totalDGI = totalITS + totalPatronalDGI;
 
         // Date limite : le 15 du mois suivant
         const moisSuivant = new Date(paie.annee, new Date(Date.parse(paie.mois + ' 1, ' + paie.annee)).getMonth() + 1, 15);
@@ -677,9 +693,19 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             paie: { mois: paie.mois, annee: paie.annee },
             details: details.map(d => ({
                 employe: `${d.prenom} ${d.nom}`,
-                its: d.its
+                its: d.its,
+                cfe: d.cfe,
+                tfp: d.tfp,
+                tej: d.tej,
+                tl: d.tl
             })),
             totalITS,
+            totalCFE,
+            totalTFP,
+            totalTEJ,
+            totalTL,
+            totalPatronalDGI,
+            totalDGI,
             dateLimite,
             compteDGI: {
                 banque: 'BMS SA (Banque Malienne de Solidarité)',

@@ -483,30 +483,82 @@
                     <p class="text-sm text-slate-500">Période : ${data.paie.mois} ${data.paie.annee}</p>
                 </div>
 
+                <!-- Total à reverser à la DGI -->
                 <div class="bg-sky-50 border border-sky-200 rounded-lg p-4 mb-4">
-                    <p class="text-sm text-slate-600">Total ITS à reverser à la DGI :</p>
-                    <p class="text-2xl font-bold text-[#0284C7]">${data.totalITS.toLocaleString('fr-FR')} FCFA</p>
+                    <p class="text-sm text-slate-600">Total à reverser à la DGI :</p>
+                    <p class="text-2xl font-bold text-[#0284C7]">${data.totalDGI.toLocaleString('fr-FR')} FCFA</p>
                     <p class="text-xs text-slate-500 mt-1">Date limite de paiement : ${data.dateLimite}</p>
+                    <div class="mt-3 text-xs text-slate-600 space-y-1">
+                        <div>• Part salarié (ITS) : <strong>${data.totalITS.toLocaleString('fr-FR')} FCFA</strong></div>
+                        <div>• Part patronale (CFE + TFP + TEJ + TL) : <strong>${data.totalPatronalDGI.toLocaleString('fr-FR')} FCFA</strong></div>
+                    </div>
                 </div>
 
+                <!-- Détail des impôts -->
+                <h4 class="font-semibold text-slate-700 mb-2">Détail des impôts et taxes</h4>
+                <table class="w-full text-sm mb-6">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-left text-slate-500">
+                            <th class="py-2">Impôt / Taxe</th>
+                            <th class="py-2 text-right">Montant</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-2">ITS (Impôt sur les Traitements et Salaires)</td>
+                            <td class="py-2 text-right font-mono">${data.totalITS.toLocaleString('fr-FR')} FCFA</td>
+                        </tr>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-2">CFE (Contribution Forfaitaire Employeurs — 3,5 %)</td>
+                            <td class="py-2 text-right font-mono">${data.totalCFE.toLocaleString('fr-FR')} FCFA</td>
+                        </tr>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-2">TFP (Taxe Formation Professionnelle — 2 %)</td>
+                            <td class="py-2 text-right font-mono">${data.totalTFP.toLocaleString('fr-FR')} FCFA</td>
+                        </tr>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-2">TEJ (Taxe Emploi Jeunes — 2 %)</td>
+                            <td class="py-2 text-right font-mono">${data.totalTEJ.toLocaleString('fr-FR')} FCFA</td>
+                        </tr>
+                        <tr class="border-b border-slate-100">
+                            <td class="py-2">TL (Taxe Logement — 1 %)</td>
+                            <td class="py-2 text-right font-mono">${data.totalTL.toLocaleString('fr-FR')} FCFA</td>
+                        </tr>
+                        <tr class="border-t border-slate-300 font-bold">
+                            <td class="py-2">TOTAL À REVERSER À LA DGI</td>
+                            <td class="py-2 text-right font-mono text-[#0284C7]">${data.totalDGI.toLocaleString('fr-FR')} FCFA</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <!-- Détail par employé -->
                 <h4 class="font-semibold text-slate-700 mb-2">Détail par employé</h4>
                 <table class="w-full text-sm mb-6">
                     <thead>
                         <tr class="border-b border-slate-200 text-left text-slate-500">
                             <th class="py-2">Employé</th>
-                            <th class="py-2 text-right">ITS retenu</th>
+                            <th class="py-2 text-right">ITS</th>
+                            <th class="py-2 text-right">CFE</th>
+                            <th class="py-2 text-right">TFP</th>
+                            <th class="py-2 text-right">TEJ</th>
+                            <th class="py-2 text-right">TL</th>
                         </tr>
                     </thead>
                     <tbody>
                         ${data.details.map(d => `
                             <tr class="border-b border-slate-100">
                                 <td class="py-2">${d.employe}</td>
-                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')} FCFA</td>
+                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.cfe.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tfp.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tej.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tl.toLocaleString('fr-FR')}</td>
                             </tr>
                         `).join('')}
                     </tbody>
                 </table>
 
+                <!-- Coordonnées DGI -->
                 <div class="bg-slate-50 border border-slate-200 rounded-lg p-4">
                     <h4 class="font-semibold text-slate-700 mb-2">Coordonnées du compte DGI (télépaiement)</h4>
                     <ul class="text-sm text-slate-600 space-y-1">
