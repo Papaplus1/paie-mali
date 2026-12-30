@@ -60,6 +60,12 @@
                 placeholder="Nom de l'entreprise"
                 class="w-full border rounded-lg px-3 py-2 mb-3">
 
+            <input id="ins-nif" required minlength="13" maxlength="13"
+                pattern="^[A-Za-z0-9]{13}$"
+                title="Le NIF doit contenir exactement 13 caractères alphanumériques"
+                placeholder="NIF (13 caractères)"
+                class="w-full border rounded-lg px-3 py-2 mb-3">
+
             <input id="ins-email" type="email" required
                 placeholder="Email professionnel (ex: contact@entreprise.ml)"
                 class="w-full border rounded-lg px-3 py-2 mb-3">
@@ -106,16 +112,22 @@
             const nom = document.getElementById('ins-nom').value.trim();
             const email = document.getElementById('ins-email').value.trim();
             const mot_de_passe = document.getElementById('ins-mdp').value;
+            const nif = document.getElementById('ins-nif').value.trim();
 
             const nomRegex = /^[A-Za-zÀ-ÿ0-9\s.\-'&]{2,100}$/;
             if (!nomRegex.test(nom)) {
-                document.getElementById('message').textContent = 'Nom d\'entreprise invalide (2 à 100 caractères, lettres/chiffres/espaces/tirets).';
+                document.getElementById('message').textContent = 'Nom d\'entreprise invalide.';
                 return;
             }
 
             const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
             if (!emailRegex.test(email)) {
                 document.getElementById('message').textContent = 'Adresse email invalide.';
+                return;
+            }
+
+            if (!nif || nif.length !== 13) {
+                document.getElementById('message').textContent = 'Le NIF doit contenir exactement 13 caractères.';
                 return;
             }
 
@@ -127,7 +139,7 @@
             const res = await fetch('/api/auth/inscription', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nom, email, mot_de_passe })
+                body: JSON.stringify({ nom, email, mot_de_passe, nif })
             });
             const data = await res.json();
             if (res.ok) {
@@ -136,6 +148,7 @@
                 document.getElementById('message').textContent = data.error;
             }
         }
+        
         function afficherOubli() {
             document.getElementById('modal-oublie').classList.remove('hidden');
             document.getElementById('modal-oublie').classList.add('flex');

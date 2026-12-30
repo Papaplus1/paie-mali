@@ -139,32 +139,42 @@ app.get('/api/test', (req, res) => {
 // Inscription
 app.post('/api/auth/inscription', async (req, res) => {
     try {
-        const { nom, email, mot_de_passe } = req.body;
+        const { nom, email, mot_de_passe, nif } = req.body;
 
         const nomRegex = /^[A-Za-zÀ-ÿ0-9\s.\-'&]{2,100}$/;
         const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
         if (!nom || !nomRegex.test(nom)) {
-            return res.status(400).json({ error: 'Nom d\'entreprise invalide (2 à 100 caractères, lettres/chiffres/espaces/tirets)' });
+            return res.status(400).json({ error: 'Nom d\'entreprise invalide' });
         }
         if (!email || !emailRegex.test(email)) {
             return res.status(400).json({ error: 'Adresse email invalide' });
+        }
+        if (!nif || !/^[A-Za-z0-9]{13}$/.test(nif)) {
+            return res.status(400).json({ error: 'Le NIF doit contenir exactement 13 caractères alphanumériques' });
         }
         if (!mot_de_passe || mot_de_passe.length < 6) {
             return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 6 caractères' });
         }
 
-        const existe = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email);
-        if (existe) {
+        // Vérifier email
+        const existeEmail = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email);
+        if (existeEmail) {
             return res.status(409).json({ error: 'Cet email est déjà utilisé' });
+        }
+
+        // Vérifier NIF (empêche de créer plusieurs comptes avec le même NIF)
+        const existeNif = db.prepare('SELECT id FROM entreprises WHERE nif = ?').get(nif);
+        if (existeNif) {
+            return res.status(409).json({ error: 'Ce NIF est déjà associé à un compte existant' });
         }
 
         const hash = await bcrypt.hash(mot_de_passe, 10);
 
         const result = db.prepare(`
-            INSERT INTO entreprises (nom, email, mot_de_passe, plan_id)
-            VALUES (?, ?, ?, 1)
-        `).run(nom, email, hash);
+            INSERT INTO entreprises (nom, email, mot_de_passe, nif, plan_id)
+            VALUES (?, ?, ?, ?, 1)
+        `).run(nom, email, hash, nif);
 
         req.session.entrepriseId = result.lastInsertRowid;
 
@@ -725,7 +735,7 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             totalINPS: totalInpsSalarie + totalInpsPatronal,
             totalAMO: totalAmoSalarie + totalAmoPatronal,
             totalCotisationsSociales: totalInpsSalarie + totalInpsPatronal + totalAmoSalarie + totalAmoPatronal,
-            
+
             dateLimite,
             compteDGI: {
                 banque: 'BMS SA (Banque Malienne de Solidarité)',

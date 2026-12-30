@@ -142,3 +142,5 @@ INSERT INTO taux (annee, type, taux, description) VALUES
 (2026, 'tfp', 0.02, 'Taxe Formation Professionnelle (2%)'),
 (2026, 'tej', 0.02, 'Taxe Emploi Jeunes (2%)'),
 (2026, 'tl', 0.01, 'Taxe Logement (1%)');
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_entreprises_nif ON entreprises(nif);
