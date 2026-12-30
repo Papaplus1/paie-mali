@@ -396,7 +396,7 @@ app.get('/api/paies/:paieId', requireAuth, (req, res) => {
         if (!paie) return res.status(404).json({ error: 'Paie introuvable' });
 
         const details = db.prepare(`
-            SELECT d.*, e.nom, e.prenom
+            SELECT d.*, e.nom, e.prenom, e.numero_whatsapp
             FROM details_paie d
             JOIN employes e ON d.employe_id = e.id
             WHERE d.paie_id = ?
@@ -405,6 +405,7 @@ app.get('/api/paies/:paieId', requireAuth, (req, res) => {
         const formattedDetails = details.map(d => ({
             id: d.id,
             employe: `${d.prenom} ${d.nom}`,
+            numeroWhatsApp: d.numero_whatsapp,
             salaireBrut: d.salaire_brut,
             inpsSalarie: d.inps_salarie,
             amoSalarie: d.amo_salarie,

@@ -682,7 +682,7 @@
                             <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded">🌊 Wave</button>
                         ` : ''}
                         <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-1 rounded">📄 Bulletin PDF</button>
-                        <button onclick="envoyerWhatsApp('${d.employe}', '${d.mois || 'Janvier'} ${d.annee || 2026}', ${d.salaireNet})" class="text-xs bg-green-50 text-green-800 border border-green-200 px-2 py-1 rounded">💬 WhatsApp</button>
+                        <button onclick="envoyerWhatsApp('${d.employe}', '${data.paie.mois} ${data.paie.annee}', ${d.salaireNet}, '${d.numeroWhatsApp || ''}')" class="text-xs bg-green-50 text-green-800 border border-green-200 px-2 py-1 rounded">💬 WhatsApp</button>
                     </div>
                 </div>
                 `;
@@ -795,15 +795,12 @@
         }
     </script>
     <script>
-        function envoyerWhatsApp(employeNom, periode, salaireNet) {
+        function envoyerWhatsApp(employeNom, periode, salaireNet, numero) {
             const message = encodeURIComponent(
-                `Bonjour ${employeNom},\n\n` +
-                `Voici votre bulletin de paie pour ${periode} :\n` +
-                `💰 Net à payer : ${salaireNet.toLocaleString('fr-FR')} FCFA\n\n` +
-                `Merci de votre travail.\n— Paie Mali`
+                `Bonjour ${employeNom},\n\nVoici votre bulletin de paie pour ${periode} :\n💰 Net à payer : ${salaireNet.toLocaleString('fr-FR')} FCFA\n\nMerci de votre travail.\n— Paie Mali`
             );
-            // Remplacez par le numéro du salarié si disponible, sinon ouvre le sélecteur de contact
-            window.open(`https://wa.me/?text=${message}`, '_blank');
+            const url = numero ? `https://wa.me/${numero}?text=${message}` : `https://wa.me/?text=${message}`;
+            window.open(url, '_blank');
         }
     </script>
     <!-- Modale : Paiement salarié (détails complets) -->
