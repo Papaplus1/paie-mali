@@ -254,29 +254,27 @@
             document.getElementById(id).classList.remove('flex');
         }
 
-        async function creerEntreprise() {
-            const nom = document.getElementById('ent-nom').value;
-            const email = document.getElementById('ent-email').value;
-            const telephone = document.getElementById('ent-telephone').value;
-            const numero_orange_money = document.getElementById('emp-om').value;
-            const numero_wave = document.getElementById('emp-wave').value;
+            async function creerEntreprise() {
+                const nom = document.getElementById('ent-nom').value;
+                const email = document.getElementById('ent-email').value;
+                const telephone = document.getElementById('ent-telephone').value;
 
-            if (!nom || !email) { alert('Nom et email obligatoires'); return; }
+                if (!nom || !email) { alert('Nom et email obligatoires'); return; }
 
-            await fetch('/api/entreprises', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave })
-            });
+                await fetch('/api/entreprises', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ nom, email, telephone })
+                });
 
-            fermerModale('modal-entreprise');
-            document.getElementById('ent-nom').value = '';
-            document.getElementById('ent-email').value = '';
-            document.getElementById('ent-telephone').value = '';
-            chargerEntreprises();
-        }
+                fermerModale('modal-entreprise');
+                document.getElementById('ent-nom').value = '';
+                document.getElementById('ent-email').value = '';
+                document.getElementById('ent-telephone').value = '';
+                chargerEntreprises();
+            }
 
-        async function creerEmploye() {
+                async function creerEmploye() {
             if (!entrepriseActive) return;
 
             const nom = document.getElementById('emp-nom').value;
@@ -284,6 +282,8 @@
             const salaire_base = parseFloat(document.getElementById('emp-salaire').value);
             const situation_familiale = document.getElementById('emp-situation').value;
             const nombre_enfants = parseInt(document.getElementById('emp-enfants').value) || 0;
+            const numero_orange_money = document.getElementById('emp-om').value;
+            const numero_wave = document.getElementById('emp-wave').value;
             const numero_whatsapp = document.getElementById('emp-whatsapp').value;
 
             if (!nom || !prenom || !salaire_base) {
@@ -295,7 +295,8 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave, numero_whatsapp
+                    nom, prenom, salaire_base, situation_familiale, nombre_enfants,
+                    numero_orange_money, numero_wave, numero_whatsapp
                 })
             });
 
@@ -309,6 +310,9 @@
             document.getElementById('emp-nom').value = '';
             document.getElementById('emp-prenom').value = '';
             document.getElementById('emp-salaire').value = '';
+            document.getElementById('emp-om').value = '';
+            document.getElementById('emp-wave').value = '';
+            document.getElementById('emp-whatsapp').value = '';
             ouvrirEntreprise(entrepriseActive.id, entrepriseActive.nom);
         }
 
