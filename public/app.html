@@ -131,9 +131,21 @@
     <div id="modal-entreprise" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl p-6 max-w-md w-full">
             <h3 class="text-xl font-bold mb-4">Nouvelle entreprise</h3>
-            <input id="ent-nom" placeholder="Nom de l'entreprise" class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
-            <input id="ent-email" placeholder="Email" class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
-            <input id="ent-telephone" placeholder="Téléphone" class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
+            <input id="ent-nom" required minlength="2" maxlength="100"
+                pattern="^[A-Za-zÀ-ÿ0-9\s.\-'&]+$"
+                title="Lettres, chiffres, espaces, tirets, points et & uniquement"
+                placeholder="Nom de l'entreprise"
+                class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
+
+            <input id="ent-email" type="email" required
+                placeholder="Email professionnel (ex: contact@entreprise.ml)"
+                class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
+
+            <input id="ent-telephone" type="tel"
+                pattern="^(\+223)?[0-9\s]{8,12}$"
+                title="Numéro malien : 8 chiffres (ex: 92 19 23 91) ou +223..."
+                placeholder="Téléphone (ex: 92 19 23 91)"
+                class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
             <div class="flex justify-end gap-2">
                 <button onclick="fermerModale('modal-entreprise')" class="px-4 py-2 text-gray-600">Annuler</button>
                 <button onclick="creerEntreprise()" class="bg-teal-700 text-white px-4 py-2 rounded-lg">Créer</button>
@@ -256,27 +268,43 @@
             document.getElementById(id).classList.remove('flex');
         }
 
-            async function creerEntreprise() {
-                const nom = document.getElementById('ent-nom').value;
-                const email = document.getElementById('ent-email').value;
-                const telephone = document.getElementById('ent-telephone').value;
+        async function creerEntreprise() {
+            const nom = document.getElementById('ent-nom').value.trim();
+            const email = document.getElementById('ent-email').value.trim();
+            const telephone = document.getElementById('ent-telephone').value.trim();
 
-                if (!nom || !email) { alert('Nom et email obligatoires'); return; }
-
-                await fetch('/api/entreprises', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ nom, email, telephone })
-                });
-
-                fermerModale('modal-entreprise');
-                document.getElementById('ent-nom').value = '';
-                document.getElementById('ent-email').value = '';
-                document.getElementById('ent-telephone').value = '';
-                chargerEntreprises();
+            const nomRegex = /^[A-Za-zÀ-ÿ0-9\s.\-'&]{2,100}$/;
+            if (!nomRegex.test(nom)) {
+                alert('Nom d\'entreprise invalide : utilisez uniquement lettres, chiffres, espaces, tirets ou points (2 à 100 caractères).');
+                return;
             }
 
-                async function creerEmploye() {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+            if (!emailRegex.test(email)) {
+                alert('Adresse email invalide (ex: contact@entreprise.ml).');
+                return;
+            }
+
+            const telRegex = /^(\+223)?[0-9\s]{8,12}$/;
+            if (telephone && !telRegex.test(telephone)) {
+                alert('Numéro de téléphone invalide : 8 chiffres (ex: 92 19 23 91) ou +223...');
+                return;
+            }
+
+            await fetch('/api/entreprises', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nom, email, telephone })
+            });
+
+            fermerModale('modal-entreprise');
+            document.getElementById('ent-nom').value = '';
+            document.getElementById('ent-email').value = '';
+            document.getElementById('ent-telephone').value = '';
+            chargerEntreprises();
+        }
+
+        async function creerEmploye() {
             if (!entrepriseActive) return;
 
             const nom = document.getElementById('emp-nom').value;
@@ -582,9 +610,25 @@
             document.getElementById('modal-parametres').classList.add('flex');
         }
         async function sauvegarderParametres() {
-            const nif = document.getElementById('param-nif').value;
-            const adresse = document.getElementById('param-adresse').value;
-            const telephone = document.getElementById('param-telephone').value;
+            const nif = document.getElementById('param-nif').value.trim();
+            const adresse = document.getElementById('param-adresse').value.trim();
+            const telephone = document.getElementById('param-telephone').value.trim();
+
+            if (nif) {
+                const nifRegex = /^[A-Za-z0-9]{13}$/;
+                if (!nifRegex.test(nif)) {
+                    alert('Le NIF doit contenir exactement 13 caractères alphanumériques.');
+                    return;
+                }
+            }
+
+            if (telephone) {
+                const telRegex = /^(\+223)?[0-9\s]{8,12}$/;
+                if (!telRegex.test(telephone)) {
+                    alert('Numéro de téléphone invalide (8 chiffres ou +223...).');
+                    return;
+                }
+            }
 
             const res = await fetch('/api/entreprises/moi', {
                 method: 'PATCH',

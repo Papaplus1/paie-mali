@@ -120,6 +120,24 @@ app.get('/api/test', (req, res) => {
 app.post('/api/auth/inscription', async (req, res) => {
     try {
         const { nom, email, mot_de_passe } = req.body;
+        app.post('/api/auth/inscription', async (req, res) => {
+    try {
+        const { nom, email, mot_de_passe } = req.body;
+
+        // 👉 AJOUTEZ CETTE VALIDATION ICI
+        const nomRegex = /^[A-Za-zÀ-ÿ0-9\s.\-'&]{2,100}$/;
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+        if (!nomRegex.test(nom)) {
+            return res.status(400).json({ error: 'Nom d\'entreprise invalide (lettres, chiffres, espaces, tirets, points uniquement, 2-100 caractères)' });
+        }
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({ error: 'Adresse email invalide' });
+        }
+        if (mot_de_passe.length < 6) {
+            return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 6 caractères' });
+        }
+
         if (!nom || !email || !mot_de_passe) {
             return res.status(400).json({ error: 'Nom, email et mot de passe obligatoires' });
         }
@@ -381,7 +399,7 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
             const joursAbsence = compterJoursAbsence(emp.id, mois, annee);
             const joursTravailles = Math.max(0, 30 - joursAbsence);
             const salaireAjuste = (emp.salaire_base / 30) * joursTravailles;
-            
+
             const calc = calculerPaieComplete(emp.salaire_base, emp.situation_familiale, emp.nombre_enfants);
 
             const insertResult = db.prepare(`
@@ -671,6 +689,23 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
 app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
     try {
         const { nif, adresse, telephone } = req.body;
+
+        // Validation du NIF (13 caractères alphanumériques)
+        if (nif) {
+            const nifRegex = /^[A-Za-z0-9]{13}$/;
+            if (!nifRegex.test(nif)) {
+                return res.status(400).json({ error: 'Le NIF doit contenir exactement 13 caractères alphanumériques' });
+            }
+        }
+
+        // Validation du téléphone (8 chiffres ou +223...)
+        if (telephone) {
+            const telRegex = /^(\+223)?[0-9\s]{8,12}$/;
+            if (!telRegex.test(telephone)) {
+                return res.status(400).json({ error: 'Numéro de téléphone invalide (8 chiffres ou +223...)' });
+            }
+        }
+
         db.prepare(`
             UPDATE entreprises 
             SET nif = COALESCE(?, nif), adresse = COALESCE(?, adresse), telephone = COALESCE(?, telephone)
