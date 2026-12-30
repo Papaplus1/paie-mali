@@ -495,6 +495,33 @@
                     </div>
                 </div>
 
+                <!-- Détail par employé -->
+                <h4 class="font-semibold text-slate-700 mb-2">Détail par employé</h4>
+                <table class="w-full text-sm mb-6">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-left text-slate-500">
+                            <th class="py-2">Employé</th>
+                            <th class="py-2 text-right">ITS</th>
+                            <th class="py-2 text-right">CFE</th>
+                            <th class="py-2 text-right">TFP</th>
+                            <th class="py-2 text-right">TEJ</th>
+                            <th class="py-2 text-right">TL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.details.map(d => `
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">${d.employe}</td>
+                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.cfe.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tfp.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tej.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tl.toLocaleString('fr-FR')}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+
                 <!-- Détail des impôts -->
                 <h4 class="font-semibold text-slate-700 mb-2">Détail des impôts et taxes</h4>
                 <table class="w-full text-sm mb-6">
@@ -529,33 +556,6 @@
                             <td class="py-2">TOTAL À REVERSER À LA DGI</td>
                             <td class="py-2 text-right font-mono text-[#0284C7]">${data.totalDGI.toLocaleString('fr-FR')} FCFA</td>
                         </tr>
-                    </tbody>
-                </table>
-
-                <!-- Détail par employé -->
-                <h4 class="font-semibold text-slate-700 mb-2">Détail par employé</h4>
-                <table class="w-full text-sm mb-6">
-                    <thead>
-                        <tr class="border-b border-slate-200 text-left text-slate-500">
-                            <th class="py-2">Employé</th>
-                            <th class="py-2 text-right">ITS</th>
-                            <th class="py-2 text-right">CFE</th>
-                            <th class="py-2 text-right">TFP</th>
-                            <th class="py-2 text-right">TEJ</th>
-                            <th class="py-2 text-right">TL</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${data.details.map(d => `
-                            <tr class="border-b border-slate-100">
-                                <td class="py-2">${d.employe}</td>
-                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.cfe.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.tfp.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.tej.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.tl.toLocaleString('fr-FR')}</td>
-                            </tr>
-                        `).join('')}
                     </tbody>
                 </table>
 
