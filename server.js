@@ -845,30 +845,37 @@ app.get('/api/export/inps/:paieId', requireAuth, (req, res) => {
 
 app.get('/api/stats', requireAuth, (req, res) => {
     try {
-        const dernierePaie = db.prepare(
-            'SELECT id FROM paies WHERE entreprise_id = ? ORDER BY annee DESC, id DESC LIMIT 1'
-        ).get(req.session.entrepriseId);
+        const { mois, annee } = req.query;
+
+        let paie = null;
+        if (mois && annee) {
+            paie = db.prepare(`
+                SELECT id FROM paies WHERE entreprise_id = ? AND mois = ? AND annee = ?
+            `).get(req.session.entrepriseId, mois, annee);
+        } else {
+            paie = db.prepare(`
+                SELECT id FROM paies WHERE entreprise_id = ? ORDER BY annee DESC, id DESC LIMIT 1
+            `).get(req.session.entrepriseId);
+        }
 
         let nbEmployes = 0;
         let totalBrut = 0, totalCharges = 0, coutTotal = 0;
 
-        if (dernierePaie) {
-            // Compter les employés de la dernière paie
+        if (paie) {
             nbEmployes = db.prepare(
                 'SELECT COUNT(*) as total FROM details_paie WHERE paie_id = ?'
-            ).get(dernierePaie.id).total;
+            ).get(paie.id).total;
 
             const row = db.prepare(`
                 SELECT SUM(salaire_brut) as brut,
                        SUM(total_charges_patronales) as charges,
                        SUM(cout_employeur) as cout
                 FROM details_paie WHERE paie_id = ?
-            `).get(dernierePaie.id);
+            `).get(paie.id);
             totalBrut = row.brut || 0;
             totalCharges = row.charges || 0;
             coutTotal = row.cout || 0;
         } else {
-            // Si aucune paie n'existe encore, afficher le nombre d'employés actifs
             nbEmployes = db.prepare(
                 'SELECT COUNT(*) as total FROM employes WHERE entreprise_id = ? AND actif = 1'
             ).get(req.session.entrepriseId).total;

@@ -971,7 +971,10 @@
         }
 
         async function chargerStats() {
-            const res = await fetch('/api/stats');
+            const mois = document.getElementById('paie-mois').value;
+            const annee = document.getElementById('paie-annee').value;
+
+            const res = await fetch(`/api/stats?mois=${encodeURIComponent(mois)}&annee=${annee}`);
             if (!res.ok) return;
             const stats = await res.json();
             const div = document.getElementById('contenu-stats');
@@ -994,6 +997,9 @@
                 </div>
             `;
         }
+        
+        document.getElementById('paie-mois').addEventListener('change', chargerStats);
+        document.getElementById('paie-annee').addEventListener('change', chargerStats);
         // Démarrer
         chargerEntreprises();
 
