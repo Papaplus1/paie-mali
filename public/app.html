@@ -478,20 +478,29 @@
             const div = document.getElementById('contenu-impots');
             div.innerHTML = `
 
-                <div class="grid grid-cols-3 gap-3 mb-4">
-                    <div class="bg-white p-3 rounded-xl shadow-sm border border-sky-100">
-                        <p class="text-xs text-slate-500">INPS & AMO</p>
-                        <p class="text-lg font-bold text-[#0284C7]">${data.totalInpsAmo.toLocaleString('fr-FR')} FCFA</p>
-                    </div>
-                    <div class="bg-white p-3 rounded-xl shadow-sm border border-amber-100">
-                        <p class="text-xs text-slate-500">ITS (part salarié)</p>
-                        <p class="text-lg font-bold text-amber-700">${data.totalITS.toLocaleString('fr-FR')} FCFA</p>
-                    </div>
-                    <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100">
-                        <p class="text-xs text-slate-500">Charges patronales</p>
-                        <p class="text-lg font-bold text-slate-800">${data.totalChargesPat.toLocaleString('fr-FR')} FCFA</p>
-                    </div>
-                </div>
+                <h4 class="font-semibold text-slate-700 mb-2">Cotisations par employé</h4>
+                <table class="w-full text-sm mb-6">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-left text-slate-500">
+                            <th class="py-2">Employé</th>
+                            <th class="py-2 text-right">INPS sal.</th>
+                            <th class="py-2 text-right">AMO sal.</th>
+                            <th class="py-2 text-right">ITS</th>
+                            <th class="py-2 text-right">Total salarié</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.details.map(d => `
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">${d.employe}</td>
+                                <td class="py-2 text-right font-mono">${d.inps_salarie.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.amo_salarie.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono font-bold">${(d.inps_salarie + d.amo_salarie + d.its).toLocaleString('fr-FR')}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
 
                 <div class="mb-4">
                     <h3 class="font-bold text-lg text-slate-800">${data.entreprise.nom}</h3>
