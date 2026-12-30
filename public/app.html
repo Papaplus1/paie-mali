@@ -684,10 +684,11 @@
             salarieEnCours = { employeId, nomComplet };
             detailIdEnCours = detail.id;
 
-            // Remplir les champs de la modale
             document.getElementById('paiement-nom').textContent = nomComplet;
             document.getElementById('paiement-periode').textContent = `${data.paie.mois} ${data.paie.annee}`;
 
+            // Remplir les champs de la modale
+            
             document.getElementById('paiement-brut').textContent = detail.salaireBrut.toLocaleString('fr-FR') + ' FCFA';
             document.getElementById('paiement-inps').textContent = '-' + detail.inpsSalarie.toLocaleString('fr-FR') + ' FCFA';
             document.getElementById('paiement-amo').textContent = '-' + detail.amoSalarie.toLocaleString('fr-FR') + ' FCFA';
@@ -704,6 +705,16 @@
 
             document.getElementById('paiement-cout-total').textContent = detail.coutEmployeur.toLocaleString('fr-FR') + ' FCFA';
 
+            // ✅ Masquer les boutons si déjà payé
+            const dejaPaye = detail.paiement_confirme === 1;
+            const blocBoutons = document.getElementById('bloc-boutons-paiement');
+            if (blocBoutons) {
+                blocBoutons.style.display = dejaPaye ? 'none' : 'block';
+            }
+
+            const msg = document.getElementById('message-deja-paye');
+            if (msg) msg.classList.toggle('hidden', !dejaPaye);
+            
             // Ouvrir la modale
             document.getElementById('modal-paiement').classList.remove('hidden');
             document.getElementById('modal-paiement').classList.add('flex');
@@ -1151,8 +1162,12 @@
                 </div>
             </div>
 
+            <div id="message-deja-paye" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm p-3 rounded-lg mb-3">
+    ✅ Ce salarié a déjà été payé pour cette période.
+            </div>
+
             <!-- Boutons de paiement -->
-            <div class="space-y-2">
+            <div id="bloc-boutons-paiement" class="space-y-2">
                 <button onclick="confirmerPaiement('espèces')" class="w-full bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-200 py-2.5 rounded-xl text-sm font-medium transition">
                     💵 Payer en espèces
                 </button>
