@@ -483,15 +483,19 @@
                     <p class="text-sm text-slate-500">Période : ${data.paie.mois} ${data.paie.annee}</p>
                 </div>
 
-                <!-- Total impôts DGI -->
+                <!-- Total à reverser à la DGI -->
                 <div class="bg-sky-50 border border-sky-200 rounded-lg p-4 mb-4">
-                    <p class="text-sm text-slate-600">Total des impôts à reverser à la DGI :</p>
+                    <p class="text-sm text-slate-600">Total à reverser à la DGI :</p>
                     <p class="text-2xl font-bold text-[#0284C7]">${data.totalDGI.toLocaleString('fr-FR')} FCFA</p>
                     <p class="text-xs text-slate-500 mt-1">Date limite de paiement : ${data.dateLimite}</p>
+                    <div class="mt-3 text-xs text-slate-600 space-y-1">
+                        <div>• Part salarié (ITS) : <strong>${data.totalITS.toLocaleString('fr-FR')} FCFA</strong></div>
+                        <div>• Part patronale (CFE + TFP + TEJ + TL) : <strong>${data.totalPatronalDGI.toLocaleString('fr-FR')} FCFA</strong></div>
+                    </div>
                 </div>
 
-                <!-- Détail des impôts DGI -->
-                <h4 class="font-semibold text-slate-700 mb-2">Détail des impôts et taxes (DGI)</h4>
+                <!-- Détail des impôts -->
+                <h4 class="font-semibold text-slate-700 mb-2">Détail des impôts et taxes</h4>
                 <table class="w-full text-sm mb-6">
                     <thead>
                         <tr class="border-b border-slate-200 text-left text-slate-500">
@@ -501,29 +505,56 @@
                     </thead>
                     <tbody>
                         <tr class="border-b border-slate-100">
-                            <td class="py-2">ITS (part salarié)</td>
+                            <td class="py-2">ITS (Impôt sur les Traitements et Salaires)</td>
                             <td class="py-2 text-right font-mono">${data.totalITS.toLocaleString('fr-FR')} FCFA</td>
                         </tr>
                         <tr class="border-b border-slate-100">
-                            <td class="py-2">CFE (3,5 %)</td>
+                            <td class="py-2">CFE (Contribution Forfaitaire Employeurs — 3,5 %)</td>
                             <td class="py-2 text-right font-mono">${data.totalCFE.toLocaleString('fr-FR')} FCFA</td>
                         </tr>
                         <tr class="border-b border-slate-100">
-                            <td class="py-2">TFP (2 %)</td>
+                            <td class="py-2">TFP (Taxe Formation Professionnelle — 2 %)</td>
                             <td class="py-2 text-right font-mono">${data.totalTFP.toLocaleString('fr-FR')} FCFA</td>
                         </tr>
                         <tr class="border-b border-slate-100">
-                            <td class="py-2">TEJ (2 %)</td>
+                            <td class="py-2">TEJ (Taxe Emploi Jeunes — 2 %)</td>
                             <td class="py-2 text-right font-mono">${data.totalTEJ.toLocaleString('fr-FR')} FCFA</td>
                         </tr>
                         <tr class="border-b border-slate-100">
-                            <td class="py-2">TL (1 %)</td>
+                            <td class="py-2">TL (Taxe Logement — 1 %)</td>
                             <td class="py-2 text-right font-mono">${data.totalTL.toLocaleString('fr-FR')} FCFA</td>
                         </tr>
                         <tr class="border-t border-slate-300 font-bold">
-                            <td class="py-2">TOTAL DGI</td>
+                            <td class="py-2">TOTAL À REVERSER À LA DGI</td>
                             <td class="py-2 text-right font-mono text-[#0284C7]">${data.totalDGI.toLocaleString('fr-FR')} FCFA</td>
                         </tr>
+                    </tbody>
+                </table>
+
+                <!-- Détail par employé -->
+                <h4 class="font-semibold text-slate-700 mb-2">Détail par employé</h4>
+                <table class="w-full text-sm mb-6">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-left text-slate-500">
+                            <th class="py-2">Employé</th>
+                            <th class="py-2 text-right">ITS</th>
+                            <th class="py-2 text-right">CFE</th>
+                            <th class="py-2 text-right">TFP</th>
+                            <th class="py-2 text-right">TEJ</th>
+                            <th class="py-2 text-right">TL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.details.map(d => `
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">${d.employe}</td>
+                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.cfe.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tfp.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tej.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${d.tl.toLocaleString('fr-FR')}</td>
+                            </tr>
+                        `).join('')}
                     </tbody>
                 </table>
 
@@ -542,6 +573,57 @@
                     <p class="text-xs text-slate-400 mt-3">
                         Le paiement doit être effectué avant le ${data.dateLimite} via la plateforme E-Impôt ou par virement bancaire.
                     </p>
+                </div>
+
+                <!-- Section INPS / CANAM -->
+                <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
+                    <h4 class="font-semibold text-emerald-800 mb-2">🏥 Cotisations sociales — INPS / CANAM</h4>
+                    <p class="text-xs text-slate-500 mb-3">Ces montants ne vont pas à la DGI, mais à l'INPS et à la CANAM.</p>
+
+                    <table class="w-full text-sm mb-3">
+                        <thead>
+                            <tr class="border-b border-emerald-200 text-left text-slate-500">
+                                <th class="py-2">Cotisation</th>
+                                <th class="py-2 text-right">Part salarié</th>
+                                <th class="py-2 text-right">Part patronale</th>
+                                <th class="py-2 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b border-emerald-100">
+                                <td class="py-2">INPS (vieillesse, famille, AT, ANPE)</td>
+                                <td class="py-2 text-right font-mono">${data.totalInpsSalarie.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${data.totalInpsPatronal.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono font-bold">${(data.totalInpsSalarie + data.totalInpsPatronal).toLocaleString('fr-FR')}</td>
+                            </tr>
+                            <tr class="border-b border-emerald-100">
+                                <td class="py-2">AMO (assurance maladie)</td>
+                                <td class="py-2 text-right font-mono">${data.totalAmoSalarie.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${data.totalAmoPatronal.toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono font-bold">${(data.totalAmoSalarie + data.totalAmoPatronal).toLocaleString('fr-FR')}</td>
+                            </tr>
+                            <tr class="border-t border-emerald-300 font-bold">
+                                <td class="py-2">TOTAL COTISATIONS SOCIALES</td>
+                                <td class="py-2 text-right font-mono">${(data.totalInpsSalarie + data.totalAmoSalarie).toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono">${(data.totalInpsPatronal + data.totalAmoPatronal).toLocaleString('fr-FR')}</td>
+                                <td class="py-2 text-right font-mono text-emerald-800">${data.totalCotisationsSociales.toLocaleString('fr-FR')}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="bg-white border border-emerald-200 rounded-lg p-3 text-sm">
+                        <p class="font-semibold text-slate-700 mb-1">📍 Versement à l'INPS</p>
+                        <ul class="text-slate-600 space-y-1 text-xs">
+                            <li><strong>Organisme :</strong> Institut National de Prévoyance Sociale (INPS)</li>
+                            <li><strong>Adresse :</strong> Square Patrice Lumumba, BP 53, Bamako, Mali</li>
+                            <li><strong>Tél :</strong> +223 20 70 51 70</li>
+                            <li><strong>Email :</strong> inps@inps.ml</li>
+                            <li><strong>Délai :</strong> avant le 15 du mois suivant</li>
+                        </ul>
+                        <p class="text-xs text-slate-400 mt-2">
+                            Les cotisations INPS et AMO sont recouvrées par l'INPS pour le secteur privé [citation:5][citation:6].
+                        </p>
+                    </div>
                 </div>
             `;
         }
@@ -874,16 +956,16 @@
                     <p class="text-2xl font-bold text-[#0F766E]">${stats.nbEmployes}</p>
                 </div>
                 <div class="bg-white p-4 rounded-xl shadow-sm">
-                    <p class="text-xs text-slate-500">Masse salariale</p>
-                    <p class="text-2xl font-bold text-[#0284C7]">${stats.totalBrut.toLocaleString('fr-FR')} FCFA</p>
+                    <p class="text-xs text-slate-500">INPS & AMO</p>
+                    <p class="text-2xl font-bold text-[#0284C7]">${stats.totalInpsAmo.toLocaleString('fr-FR')} FCFA</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <p class="text-xs text-slate-500">ITS (part salarié)</p>
+                    <p class="text-2xl font-bold text-amber-700">${stats.totalITS.toLocaleString('fr-FR')} FCFA</p>
                 </div>
                 <div class="bg-white p-4 rounded-xl shadow-sm">
                     <p class="text-xs text-slate-500">Charges patronales</p>
-                    <p class="text-2xl font-bold text-amber-700">${stats.totalCharges.toLocaleString('fr-FR')} FCFA</p>
-                </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm">
-                    <p class="text-xs text-slate-500">Coût total</p>
-                    <p class="text-2xl font-bold text-slate-800">${stats.coutTotal.toLocaleString('fr-FR')} FCFA</p>
+                    <p class="text-2xl font-bold text-slate-800">${stats.totalChargesPat.toLocaleString('fr-FR')} FCFA</p>
                 </div>
             `;
         }
