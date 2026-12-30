@@ -9,6 +9,9 @@ const bcrypt = require('bcrypt');
 const session = require('express-session');
 const PDFDocument = require('pdfkit');
 const ExcelJS = require('exceljs');
+const jwt = require('jsonwebtoken');
+const JWT_SECRET = process.env.JWT_SECRET || 'paie-mali-jwt-secret-2026';
+
 const helmet = require('helmet');
 
 const fs = require('fs');
@@ -197,12 +200,25 @@ app.post('/api/auth/connexion', async (req, res) => {
         }
 
         // 1. Chercher dans entreprises
-        let user = db.prepare('SELECT * FROM entreprises WHERE email = ?').get(email);
+        const user = db.prepare('SELECT * FROM entreprises WHERE email = ?').get(email);
         if (user) {
             const ok = await bcrypt.compare(mot_de_passe, user.mot_de_passe);
             if (!ok) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
+
             req.session.entrepriseId = user.id;
-            return res.json({ id: user.id, nom: user.nom, message: 'Connexion réussie' });
+
+            const token = jwt.sign(
+                { entrepriseId: user.id, userId: null },
+                JWT_SECRET,
+                { expiresIn: '30d' }
+            );
+
+            return res.json({
+                id: user.id,
+                nom: user.nom,
+                token,
+                message: 'Connexion réussie'
+            });
         }
 
         // 2. Chercher dans utilisateurs (comptables)
@@ -216,7 +232,18 @@ app.post('/api/auth/connexion', async (req, res) => {
         req.session.userId = utilisateur.id;
         req.session.role = utilisateur.role;
 
-        res.json({ id: utilisateur.entreprise_id, nom: 'Comptable', message: 'Connexion réussie' });
+        const token = jwt.sign(
+            { entrepriseId: utilisateur.entreprise_id, userId: utilisateur.id },
+            JWT_SECRET,
+            { expiresIn: '30d' }
+        );
+
+        return res.json({
+            id: utilisateur.entreprise_id,
+            nom: 'Comptable',
+            token,
+            message: 'Connexion réussie'
+        });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -291,10 +318,26 @@ app.get('/api/auth/moi', (req, res) => {
 // ============================================
 
 function requireAuth(req, res, next) {
-    if (!req.session.entrepriseId) {
-        return res.status(401).json({ error: 'Authentification requise' });
+    // 1. Session web (cookie)
+    if (req.session.entrepriseId) {
+        return next();
     }
-    next();
+
+    // 2. Token JWT (application mobile)
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+        try {
+            const token = authHeader.slice(7);
+            const decoded = jwt.verify(token, JWT_SECRET);
+            req.session.entrepriseId = decoded.entrepriseId;
+            req.session.userId = decoded.userId;
+            return next();
+        } catch (e) {
+            // Token invalide
+        }
+    }
+
+    return res.status(401).json({ error: 'Authentification requise' });
 }
 
 app.post('/api/utilisateurs', requireAuth, async (req, res) => {
