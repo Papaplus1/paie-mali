@@ -161,28 +161,6 @@ app.post('/api/auth/connexion', async (req, res) => {
     }
 });
 
-app.post('/api/utilisateurs', requireAuth, async (req, res) => {
-    try {
-        const { nom, email, mot_de_passe } = req.body;
-        if (!email || !mot_de_passe) {
-            return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
-        }
-
-        const existe = db.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(email);
-        if (existe) return res.status(409).json({ error: 'Cet email est déjà utilisé' });
-
-        const hash = await bcrypt.hash(mot_de_passe, 10);
-        const result = db.prepare(`
-            INSERT INTO utilisateurs (entreprise_id, email, mot_de_passe, nom, role)
-            VALUES (?, ?, ?, ?, 'comptable')
-        `).run(req.session.entrepriseId, email, hash, nom || 'Comptable');
-
-        res.status(201).json({ id: result.lastInsertRowid, message: 'Comptable ajouté' });
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
-
 // Demander un code
 app.post('/api/auth/mot-de-passe-oublie', async (req, res) => {
     const { email } = req.body;
@@ -257,6 +235,28 @@ function requireAuth(req, res, next) {
     }
     next();
 }
+
+app.post('/api/utilisateurs', requireAuth, async (req, res) => {
+    try {
+        const { nom, email, mot_de_passe } = req.body;
+        if (!email || !mot_de_passe) {
+            return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
+        }
+
+        const existe = db.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(email);
+        if (existe) return res.status(409).json({ error: 'Cet email est déjà utilisé' });
+
+        const hash = await bcrypt.hash(mot_de_passe, 10);
+        const result = db.prepare(`
+            INSERT INTO utilisateurs (entreprise_id, email, mot_de_passe, nom, role)
+            VALUES (?, ?, ?, ?, 'comptable')
+        `).run(req.session.entrepriseId, email, hash, nom || 'Comptable');
+
+        res.status(201).json({ id: result.lastInsertRowid, message: 'Comptable ajouté' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 
 // ============================================
 // 4. ROUTES PROTÉGÉES (MÉTIER)
@@ -534,6 +534,7 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
         // En-tête
         doc.fontSize(18).fillColor('#175c52').text('Paie Mali', { align: 'center' });
         doc.fontSize(11).fillColor('#666666').text('Bulletin de paie', { align: 'center' });
+        doc.fontSize(9).fillColor('#666666').text('Payi sɛbɛn (Bulletin de paie)', { align: 'center' });
         doc.moveDown();
         doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#175c52').stroke();
         doc.moveDown();
@@ -551,6 +552,7 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
 
         // Section salarié
         doc.fontSize(13).fillColor('#166534').text('Ce que le salarié reçoit');
+        doc.fontSize(9).fillColor('#666666').text('Baara kɛli sara (Ce que le salarié reçoit)');
         doc.moveDown(0.3);
         doc.fontSize(11).fillColor('#000000');
         doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
@@ -820,7 +822,13 @@ app.get('/api/export/excel/:paieId', requireAuth, async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
-
+app.get('/api/admin/backup', requireAuth, (req, res) => {
+    try {
+        res.download(DB_PATH, `paie_mali_backup_${Date.now()}.db`);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // ============================================
 // 5. DÉMARRAGE
 // ============================================

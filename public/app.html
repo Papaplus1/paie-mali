@@ -155,6 +155,7 @@
             <input id="emp-enfants" type="number" placeholder="Nombre d'enfants" value="0" class="w-full border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0F766E]/30 px-3 py-2 mb-3">
             <input id="emp-om" placeholder="Numéro Orange Money (optionnel)" class="w-full border border-slate-200 rounded-lg px-3 py-2 mb-3">
             <input id="emp-wave" placeholder="Numéro Wave (optionnel)" class="w-full border border-slate-200 rounded-lg px-3 py-2 mb-3">
+            <input id="emp-whatsapp" placeholder="Numéro WhatsApp (ex: 223XXXXXXXX)" class="w-full border border-slate-200 rounded-lg px-3 py-2 mb-3">
             <div class="flex justify-end gap-2">
                 <button onclick="fermerModale('modal-employe')" class="px-4 py-2 text-gray-600">Annuler</button>
                 <button onclick="creerEmploye()" class="bg-[#0F766E] text-white px-4 py-2 rounded-lg">Ajouter</button>
@@ -283,6 +284,7 @@
             const salaire_base = parseFloat(document.getElementById('emp-salaire').value);
             const situation_familiale = document.getElementById('emp-situation').value;
             const nombre_enfants = parseInt(document.getElementById('emp-enfants').value) || 0;
+            const numero_whatsapp = document.getElementById('emp-whatsapp').value;
 
             if (!nom || !prenom || !salaire_base) {
                 alert('Champs obligatoires manquants');
@@ -293,7 +295,7 @@
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    nom, prenom, salaire_base, situation_familiale, nombre_enfants
+                    nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave, numero_whatsapp
                 })
             });
 
@@ -676,6 +678,7 @@
                             <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded">🌊 Wave</button>
                         ` : ''}
                         <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-1 rounded">📄 Bulletin PDF</button>
+                        <button onclick="envoyerWhatsApp('${d.employe}', '${d.mois || 'Janvier'} ${d.annee || 2026}', ${d.salaireNet})" class="text-xs bg-green-50 text-green-800 border border-green-200 px-2 py-1 rounded">💬 WhatsApp</button>
                     </div>
                 </div>
                 `;
@@ -748,26 +751,34 @@
     <div id="modal-parametres" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
             <h3 class="text-xl font-bold mb-4">Paramètres de l'entreprise</h3>
-            
+
             <!-- Infos entreprise -->
             <input id="param-nif" placeholder="NIF (Numéro d'Identification Fiscale)" class="w-full border rounded-lg px-3 py-2 mb-3">
             <input id="param-adresse" placeholder="Adresse" class="w-full border rounded-lg px-3 py-2 mb-3">
             <input id="param-telephone" placeholder="Téléphone" class="w-full border rounded-lg px-3 py-2 mb-3">
-            
+
             <div class="flex justify-end gap-2 mb-4">
                 <button onclick="fermerModale('modal-parametres')" class="px-4 py-2 text-gray-600">Annuler</button>
                 <button onclick="sauvegarderParametres()" class="bg-[#0F766E] text-white px-4 py-2 rounded-lg">Enregistrer</button>
             </div>
 
-            <!-- Ligne de séparation -->
             <hr class="my-4 border-slate-200">
 
-            <!-- Section Inviter un comptable -->
+            <!-- Inviter un comptable -->
             <h4 class="font-bold text-slate-700 mb-2">Inviter un comptable</h4>
             <input id="user-nom" placeholder="Nom du comptable" class="w-full border rounded-lg px-3 py-2 mb-2">
             <input id="user-email" type="email" placeholder="Email du comptable" class="w-full border rounded-lg px-3 py-2 mb-2">
             <input id="user-mdp" type="password" placeholder="Mot de passe temporaire" class="w-full border rounded-lg px-3 py-2 mb-2">
             <button onclick="inviterComptable()" class="bg-[#0284C7] text-white px-4 py-2 rounded-lg text-sm w-full">Inviter</button>
+
+            <hr class="my-4 border-slate-200">
+
+            <!-- Sauvegarde de la base de données -->
+            <h4 class="font-bold text-slate-700 mb-2">Sauvegarde des données</h4>
+            <p class="text-xs text-slate-500 mb-2">Téléchargez une copie complète de votre base de données (à conserver en lieu sûr).</p>
+            <button onclick="window.location.href='/api/admin/backup'" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">
+                💾 Télécharger une sauvegarde
+            </button>
         </div>
     </div>
     <script>
@@ -777,6 +788,18 @@
             }).catch((err) => {
                 console.warn('Service Worker non enregistré:', err);
             });
+        }
+    </script>
+    <script>
+        function envoyerWhatsApp(employeNom, periode, salaireNet) {
+            const message = encodeURIComponent(
+                `Bonjour ${employeNom},\n\n` +
+                `Voici votre bulletin de paie pour ${periode} :\n` +
+                `💰 Net à payer : ${salaireNet.toLocaleString('fr-FR')} FCFA\n\n` +
+                `Merci de votre travail.\n— Paie Mali`
+            );
+            // Remplacez par le numéro du salarié si disponible, sinon ouvre le sélecteur de contact
+            window.open(`https://wa.me/?text=${message}`, '_blank');
         }
     </script>
     <!-- Modale : Paiement salarié (détails complets) -->
