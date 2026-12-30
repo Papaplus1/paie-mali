@@ -9,6 +9,7 @@ const bcrypt = require('bcrypt');
 const session = require('express-session');
 const PDFDocument = require('pdfkit');
 const ExcelJS = require('exceljs');
+const helmet = require('helmet');
 
 const fs = require('fs');
 
@@ -17,6 +18,25 @@ const { calculerPaieComplete } = require('./calculs');
 const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
+// Sécurité : Helmet + HSTS
+app.use(helmet({
+    contentSecurityPolicy: false, // Désactivé pour Tailwind CDN
+    hsts: {
+        maxAge: 31536000,
+        includeSubDomains: true,
+        preload: true
+    }
+}));
+
+// Forcer HTTPS en production
+if (process.env.NODE_ENV === 'production') {
+    app.use((req, res, next) => {
+        if (req.headers['x-forwarded-proto'] !== 'https') {
+            return res.redirect(301, `https://${req.headers.host}${req.url}`);
+        }
+        next();
+    });
+}
 
 const nodemailer = require('nodemailer');
 
