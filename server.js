@@ -336,7 +336,7 @@ app.get('/api/entreprises', requireAuth, (req, res) => {
 // Ajouter un employé
 app.post('/api/employes', requireAuth, (req, res) => {
     try {
-        const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave } = req.body;
+const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave, numero_whatsapp } = req.body;
         const entreprise_id = req.session.entrepriseId;
 
         if (!nom || !prenom || !salaire_base) {
@@ -353,14 +353,14 @@ app.post('/api/employes', requireAuth, (req, res) => {
         }
 
         const stmt = db.prepare(`
-            INSERT INTO employes (entreprise_id, nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO employes (entreprise_id, nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave, numero_whatsapp)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         const result = stmt.run(
             entreprise_id, nom, prenom, salaire_base,
             situation_familiale || 'célibataire',
             nombre_enfants || 0,
-            numero_orange_money, numero_wave
+            numero_orange_money, numero_wave, numero_whatsapp
         );
 
         res.status(201).json({ id: result.lastInsertRowid, message: 'Employé ajouté' });
@@ -718,7 +718,9 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
                 cfe: d.cfe,
                 tfp: d.tfp,
                 tej: d.tej,
-                tl: d.tl
+                tl: d.tl,
+                inps_salarie: d.inps_salarie,
+                amo_salarie: d.amo_salarie
             })),
             totalITS,
             totalCFE,
