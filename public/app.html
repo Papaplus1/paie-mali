@@ -477,6 +477,22 @@
 
             const div = document.getElementById('contenu-impots');
             div.innerHTML = `
+
+                <div class="grid grid-cols-3 gap-3 mb-4">
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-sky-100">
+                        <p class="text-xs text-slate-500">INPS & AMO</p>
+                        <p class="text-lg font-bold text-[#0284C7]">${data.totalInpsAmo.toLocaleString('fr-FR')} FCFA</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-amber-100">
+                        <p class="text-xs text-slate-500">ITS (part salarié)</p>
+                        <p class="text-lg font-bold text-amber-700">${data.totalITS.toLocaleString('fr-FR')} FCFA</p>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100">
+                        <p class="text-xs text-slate-500">Charges patronales</p>
+                        <p class="text-lg font-bold text-slate-800">${data.totalChargesPat.toLocaleString('fr-FR')} FCFA</p>
+                    </div>
+                </div>
+
                 <div class="mb-4">
                     <h3 class="font-bold text-lg text-slate-800">${data.entreprise.nom}</h3>
                     <p class="text-sm text-slate-500">NIF : ${data.entreprise.nif || '—'}</p>
@@ -956,16 +972,16 @@
                     <p class="text-2xl font-bold text-[#0F766E]">${stats.nbEmployes}</p>
                 </div>
                 <div class="bg-white p-4 rounded-xl shadow-sm">
-                    <p class="text-xs text-slate-500">INPS & AMO</p>
-                    <p class="text-2xl font-bold text-[#0284C7]">${stats.totalInpsAmo.toLocaleString('fr-FR')} FCFA</p>
-                </div>
-                <div class="bg-white p-4 rounded-xl shadow-sm">
-                    <p class="text-xs text-slate-500">ITS (part salarié)</p>
-                    <p class="text-2xl font-bold text-amber-700">${stats.totalITS.toLocaleString('fr-FR')} FCFA</p>
+                    <p class="text-xs text-slate-500">Masse salariale</p>
+                    <p class="text-2xl font-bold text-[#0284C7]">${stats.totalBrut.toLocaleString('fr-FR')} FCFA</p>
                 </div>
                 <div class="bg-white p-4 rounded-xl shadow-sm">
                     <p class="text-xs text-slate-500">Charges patronales</p>
-                    <p class="text-2xl font-bold text-slate-800">${stats.totalChargesPat.toLocaleString('fr-FR')} FCFA</p>
+                    <p class="text-2xl font-bold text-amber-700">${stats.totalCharges.toLocaleString('fr-FR')} FCFA</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm">
+                    <p class="text-xs text-slate-500">Coût total</p>
+                    <p class="text-2xl font-bold text-slate-800">${stats.coutTotal.toLocaleString('fr-FR')} FCFA</p>
                 </div>
             `;
         }

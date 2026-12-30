@@ -736,6 +736,9 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             totalAMO: totalAmoSalarie + totalAmoPatronal,
             totalCotisationsSociales: totalInpsSalarie + totalInpsPatronal + totalAmoSalarie + totalAmoPatronal,
 
+            totalInpsAmo: totalInpsSalarie + totalInpsPatronal + totalAmoSalarie + totalAmoPatronal,
+            totalChargesPat: details.reduce((s, d) => s + (d.total_charges_patronales || 0), 0),
+
             dateLimite,
             compteDGI: {
                 banque: 'BMS SA (Banque Malienne de Solidarité)',
@@ -846,24 +849,18 @@ app.get('/api/stats', requireAuth, (req, res) => {
         const dernierePaie = db.prepare('SELECT id FROM paies WHERE entreprise_id = ? ORDER BY annee DESC, id DESC LIMIT 1')
             .get(req.session.entrepriseId);
 
-        let totalInpsAmo = 0;
-        let totalITS = 0;
-        let totalChargesPat = 0;
-
+        let totalBrut = 0, totalCharges = 0, coutTotal = 0;
         if (dernierePaie) {
             const row = db.prepare(`
-                SELECT 
-                    SUM(inps_salarie + amo_salarie + inps_patronal + amo_patronal) as inpsAmo,
-                    SUM(its) as its,
-                    SUM(total_charges_patronales) as chargesPat
+                SELECT SUM(salaire_brut) as brut, SUM(total_charges_patronales) as charges, SUM(cout_employeur) as cout
                 FROM details_paie WHERE paie_id = ?
             `).get(dernierePaie.id);
-            totalInpsAmo = row.inpsAmo || 0;
-            totalITS = row.its || 0;
-            totalChargesPat = row.chargesPat || 0;
+            totalBrut = row.brut || 0;
+            totalCharges = row.charges || 0;
+            coutTotal = row.cout || 0;
         }
 
-        res.json({ nbEmployes, totalInpsAmo, totalITS, totalChargesPat });
+        res.json({ nbEmployes, totalBrut, totalCharges, coutTotal });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
