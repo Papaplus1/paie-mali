@@ -107,6 +107,18 @@ CREATE TABLE IF NOT EXISTS reinitialisations (
     expire_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS conges (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employe_id INTEGER NOT NULL,
+    date_debut TEXT NOT NULL,
+    date_fin TEXT NOT NULL,
+    type TEXT DEFAULT 'congé',
+    statut TEXT DEFAULT 'valide',
+    motif TEXT,
+    date_creation TEXT DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (employe_id) REFERENCES employes(id)
+);
+
 -- ============================================
 -- DONNÉES INITIALES
 -- ============================================

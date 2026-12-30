@@ -227,13 +227,15 @@
             }
 
             div.innerHTML = employes.map(e => `
-                <div onclick="ouvrirFichePaiement(${e.id}, '${e.prenom} ${e.nom}', ${e.salaire_base})" 
-                    class="flex justify-between items-center py-3 border-b last:border-0 cursor-pointer hover:bg-slate-50 transition">
-                    <div>
+                <div class="flex justify-between items-center py-3 border-b last:border-0">
+                    <div onclick="ouvrirFichePaiement(${e.id}, '${e.prenom} ${e.nom}', ${e.salaire_base})" class="cursor-pointer hover:bg-slate-50 flex-1">
                         <div class="font-semibold text-slate-800">${e.prenom} ${e.nom}</div>
                         <div class="text-sm text-slate-500">${e.situation_familiale}, ${e.nombre_enfants} enfant(s)</div>
                     </div>
-                    <div class="font-mono font-semibold text-brand">${e.salaire_base.toLocaleString('fr-FR')} FCFA</div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="ouvrirConges(${e.id}, '${e.prenom} ${e.nom}')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded">🗓️ Congés</button>
+                        <div class="font-mono font-semibold text-brand">${e.salaire_base.toLocaleString('fr-FR')} FCFA</div>
+                    </div>
                 </div>
             `).join('');
             chargerHistorique();
@@ -622,6 +624,70 @@
                 alert(data.error || 'Erreur');
             }
         }
+
+        let employeCongeId = null;
+
+        async function ouvrirConges(employeId, nomComplet) {
+            employeCongeId = employeId;
+            document.getElementById('conges-nom').textContent = nomComplet;
+            await chargerConges();
+            document.getElementById('modal-conges').classList.remove('hidden');
+            document.getElementById('modal-conges').classList.add('flex');
+        }
+
+        async function chargerConges() {
+            if (!employeCongeId) return;
+            const res = await fetch(`/api/conges/${employeCongeId}`);
+            const conges = await res.json();
+            const div = document.getElementById('liste-conges');
+
+            if (conges.length === 0) {
+                div.innerHTML = '<p class="text-slate-400">Aucun congé enregistré.</p>';
+                return;
+            }
+
+            div.innerHTML = conges.map(c => `
+                <div class="flex justify-between items-center py-2 border-b last:border-0">
+                    <div>
+                        <div class="font-medium">${c.date_debut} → ${c.date_fin}</div>
+                        <div class="text-xs text-slate-500">${c.type}${c.motif ? ' — ' + c.motif : ''}</div>
+                    </div>
+                    <button onclick="supprimerConge(${c.id})" class="text-xs text-red-600 hover:underline">Supprimer</button>
+                </div>
+            `).join('');
+        }
+
+        async function ajouterConge() {
+            if (!employeCongeId) return;
+            const date_debut = document.getElementById('conge-debut').value;
+            const date_fin = document.getElementById('conge-fin').value;
+            const type = document.getElementById('conge-type').value;
+            const motif = document.getElementById('conge-motif').value;
+
+            if (!date_debut || !date_fin) { alert('Dates obligatoires'); return; }
+
+            const res = await fetch('/api/conges', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ employe_id: employeCongeId, date_debut, date_fin, type, motif })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                document.getElementById('conge-debut').value = '';
+                document.getElementById('conge-fin').value = '';
+                document.getElementById('conge-motif').value = '';
+                chargerConges();
+            } else {
+                alert(data.error || 'Erreur');
+            }
+        }
+
+        async function supprimerConge(id) {
+            if (!confirm('Supprimer ce congé ?')) return;
+            await fetch(`/api/conges/${id}`, { method: 'DELETE' });
+            chargerConges();
+        }
+
         async function afficherPaie(paieId) {
             paieActiveId = paieId;
             const div = document.getElementById('resultats-paie');
@@ -896,6 +962,30 @@
                     🌊 Payer via Wave
                 </button>
             </div>
+        </div>
+    </div>
+    <!-- Modale : Congés / Absences -->
+    <div id="modal-conges" class="fixed inset-0 bg-black/40 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-xl font-bold">Congés — <span id="conges-nom"></span></h3>
+                <button onclick="fermerModale('modal-conges')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+            </div>
+
+            <div class="space-y-2 mb-4">
+                <input id="conge-debut" type="date" class="w-full border rounded-lg px-3 py-2">
+                <input id="conge-fin" type="date" class="w-full border rounded-lg px-3 py-2">
+                <select id="conge-type" class="w-full border rounded-lg px-3 py-2">
+                    <option value="congé">Congé</option>
+                    <option value="maladie">Maladie</option>
+                    <option value="absence">Absence</option>
+                    <option value="autre">Autre</option>
+                </select>
+                <input id="conge-motif" placeholder="Motif (optionnel)" class="w-full border rounded-lg px-3 py-2">
+                <button onclick="ajouterConge()" class="w-full bg-[#0F766E] text-white py-2 rounded-lg font-medium">Ajouter</button>
+            </div>
+
+            <div id="liste-conges" class="space-y-2 text-sm"></div>
         </div>
     </div>
 </body>

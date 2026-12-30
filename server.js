@@ -72,6 +72,27 @@ app.use(session({
     cookie: { maxAge: 24 * 60 * 60 * 1000 }
 }));
 
+// Compter les jours d'absence d'un employé sur un mois donné
+function compterJoursAbsence(employeId, mois, annee) {
+    const moisNum = new Date(Date.parse(mois + ' 1, ' + annee)).getMonth() + 1;
+    const debutMois = `${annee}-${String(moisNum).padStart(2, '0')}-01`;
+    const finMois = new Date(annee, moisNum, 0).toISOString().slice(0, 10);
+
+    const conges = db.prepare(`
+        SELECT date_debut, date_fin FROM conges
+        WHERE employe_id = ? AND statut = 'valide'
+        AND date_debut <= ? AND date_fin >= ?
+    `).all(employeId, finMois, debutMois);
+
+    let jours = 0;
+    for (const c of conges) {
+        const debut = new Date(Math.max(new Date(c.date_debut), new Date(debutMois)));
+        const fin = new Date(Math.min(new Date(c.date_fin), new Date(finMois)));
+        jours += Math.floor((fin - debut) / (1000 * 60 * 60 * 24)) + 1;
+    }
+    return jours;
+}
+
 // ============================================
 // 1. ROUTES PUBLIQUES
 // ============================================
@@ -357,6 +378,10 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
 
         const details = [];
         for (const emp of employes) {
+            const joursAbsence = compterJoursAbsence(emp.id, mois, annee);
+            const joursTravailles = Math.max(0, 30 - joursAbsence);
+            const salaireAjuste = (emp.salaire_base / 30) * joursTravailles;
+            
             const calc = calculerPaieComplete(emp.salaire_base, emp.situation_familiale, emp.nombre_enfants);
 
             const insertResult = db.prepare(`
@@ -641,6 +666,7 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
     }
 });
 
+
 // Mettre à jour les infos de l'entreprise (NIF, adresse, téléphone)
 app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
     try {
@@ -826,6 +852,66 @@ app.get('/api/export/excel/:paieId', requireAuth, async (req, res) => {
 app.get('/api/admin/backup', requireAuth, (req, res) => {
     try {
         res.download(DB_PATH, `paie_mali_backup_${Date.now()}.db`);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// ============================================
+// GESTION DES CONGÉS / ABSENCES
+// ============================================
+
+// Ajouter un congé/absence
+app.post('/api/conges', requireAuth, (req, res) => {
+    try {
+        const { employe_id, date_debut, date_fin, type, motif } = req.body;
+        if (!employe_id || !date_debut || !date_fin) {
+            return res.status(400).json({ error: 'Champs obligatoires manquants' });
+        }
+
+        // Vérifier que l'employé appartient à l'entreprise
+        const emp = db.prepare('SELECT id FROM employes WHERE id = ? AND entreprise_id = ?')
+            .get(employe_id, req.session.entrepriseId);
+        if (!emp) return res.status(404).json({ error: 'Employé introuvable' });
+
+        const result = db.prepare(`
+            INSERT INTO conges (employe_id, date_debut, date_fin, type, motif)
+            VALUES (?, ?, ?, ?, ?)
+        `).run(employe_id, date_debut, date_fin, type || 'congé', motif || '');
+
+        res.status(201).json({ id: result.lastInsertRowid, message: 'Congé enregistré' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Lister les congés d'un employé
+app.get('/api/conges/:employeId', requireAuth, (req, res) => {
+    try {
+        const rows = db.prepare(`
+            SELECT c.* FROM conges c
+            JOIN employes e ON c.employe_id = e.id
+            WHERE c.employe_id = ? AND e.entreprise_id = ?
+            ORDER BY c.date_debut DESC
+        `).all(req.params.employeId, req.session.entrepriseId);
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Supprimer un congé
+app.delete('/api/conges/:id', requireAuth, (req, res) => {
+    try {
+        const row = db.prepare(`
+            SELECT c.id FROM conges c
+            JOIN employes e ON c.employe_id = e.id
+            WHERE c.id = ? AND e.entreprise_id = ?
+        `).get(req.params.id, req.session.entrepriseId);
+        if (!row) return res.status(404).json({ error: 'Congé introuvable' });
+
+        db.prepare('DELETE FROM conges WHERE id = ?').run(req.params.id);
+        res.json({ message: 'Congé supprimé' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
