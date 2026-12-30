@@ -120,26 +120,18 @@ app.get('/api/test', (req, res) => {
 app.post('/api/auth/inscription', async (req, res) => {
     try {
         const { nom, email, mot_de_passe } = req.body;
-        app.post('/api/auth/inscription', async (req, res) => {
-    try {
-        const { nom, email, mot_de_passe } = req.body;
 
-        // 👉 AJOUTEZ CETTE VALIDATION ICI
         const nomRegex = /^[A-Za-zÀ-ÿ0-9\s.\-'&]{2,100}$/;
         const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
-        if (!nomRegex.test(nom)) {
-            return res.status(400).json({ error: 'Nom d\'entreprise invalide (lettres, chiffres, espaces, tirets, points uniquement, 2-100 caractères)' });
+        if (!nom || !nomRegex.test(nom)) {
+            return res.status(400).json({ error: 'Nom d\'entreprise invalide (2 à 100 caractères, lettres/chiffres/espaces/tirets)' });
         }
-        if (!emailRegex.test(email)) {
+        if (!email || !emailRegex.test(email)) {
             return res.status(400).json({ error: 'Adresse email invalide' });
         }
-        if (mot_de_passe.length < 6) {
+        if (!mot_de_passe || mot_de_passe.length < 6) {
             return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 6 caractères' });
-        }
-
-        if (!nom || !email || !mot_de_passe) {
-            return res.status(400).json({ error: 'Nom, email et mot de passe obligatoires' });
         }
 
         const existe = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email);
@@ -400,7 +392,7 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
             const joursTravailles = Math.max(0, 30 - joursAbsence);
             const salaireAjuste = (emp.salaire_base / 30) * joursTravailles;
 
-            const calc = calculerPaieComplete(emp.salaire_base, emp.situation_familiale, emp.nombre_enfants);
+            const calc = calculerPaieComplete(salaireAjuste, emp.situation_familiale, emp.nombre_enfants);
 
             const insertResult = db.prepare(`
                 INSERT INTO details_paie (
