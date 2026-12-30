@@ -643,6 +643,15 @@
                 alert('Erreur lors de l\'enregistrement');
             }
         }
+        async function sauvegardeLocale() {
+            const res = await fetch('/api/admin/backup-local', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok) {
+                alert('Sauvegarde locale créée avec succès : ' + data.file);
+            } else {
+                alert('Erreur : ' + (data.error || 'inconnue'));
+            }
+        }
         async function inviterComptable() {
             const nom = document.getElementById('user-nom').value;
             const email = document.getElementById('user-email').value;
@@ -792,7 +801,7 @@
                             <button onclick="payerDetail(${d.id}, 'wave', ${paieId})" class="text-xs bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-1 rounded">🌊 Wave</button>
                         ` : ''}
                         <button onclick="telechargerBulletin(${d.id}, '${d.employe}', ${d.salaireBrut}, ${d.salaireNet}, ${d.its}, ${d.totalChargesPatronales})" class="text-xs bg-sky-50 text-[#0284C7] border border-sky-200 px-2 py-1 rounded">📄 Bulletin PDF</button>
-                        <button onclick="envoyerWhatsApp('${d.employe}', '${data.paie.mois} ${data.paie.annee}', ${d.salaireNet}, '${d.numeroWhatsApp || ''}')" class="text-xs bg-green-50 text-green-800 border border-green-200 px-2 py-1 rounded">💬 WhatsApp</button>
+                        <button onclick="envoyerWhatsApp('${d.employe}', '${data.paie.mois} ${data.paie.annee}', ${d.salaireBrut}, ${d.inpsSalarie}, ${d.amoSalarie}, ${d.its}, ${d.salaireNet}, ${d.totalChargesPatronales}, '${d.numeroWhatsApp || ''}')" class="text-xs bg-green-50 text-green-800 border border-green-200 px-2 py-1 rounded">💬 WhatsApp</button>
                     </div>
                 </div>
                 `;
@@ -893,6 +902,9 @@
             <button onclick="window.location.href='/api/admin/backup'" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium">
                 💾 Télécharger une sauvegarde
             </button>
+            <button onclick="sauvegardeLocale()" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-4 py-2 rounded-lg text-sm font-medium mt-2">
+    💾 Créer une sauvegarde locale (sur le serveur)
+            </button>
         </div>
     </div>
     <script>
@@ -905,11 +917,22 @@
         }
     </script>
     <script>
-        function envoyerWhatsApp(employeNom, periode, salaireNet, numero) {
+        function envoyerWhatsApp(employeNom, periode, salaireBrut, inps, amo, its, salaireNet, chargesPat, numero) {
             const message = encodeURIComponent(
-                `Bonjour ${employeNom},\n\nVoici votre bulletin de paie pour ${periode} :\n💰 Net à payer : ${salaireNet.toLocaleString('fr-FR')} FCFA\n\nMerci de votre travail.\n— Paie Mali`
+                `Bonjour ${employeNom},\n\n` +
+                `📄 *Bulletin de paie — ${periode}*\n\n` +
+                `Salaire brut : ${salaireBrut.toLocaleString('fr-FR')} FCFA\n` +
+                `− INPS salarié (3,6 %) : ${inps.toLocaleString('fr-FR')} FCFA\n` +
+                `− AMO salarié (3,06 %) : ${amo.toLocaleString('fr-FR')} FCFA\n` +
+                `− Impôt ITS : ${its.toLocaleString('fr-FR')} FCFA\n` +
+                `━━━━━━━━━━━━━━━━━━━\n` +
+                `💰 *Net à payer : ${salaireNet.toLocaleString('fr-FR')} FCFA*\n\n` +
+                `Charges patronales : ${chargesPat.toLocaleString('fr-FR')} FCFA\n\n` +
+                `Merci de votre travail.\n— Paie Mali`
             );
-            const url = numero ? `https://wa.me/${numero}?text=${message}` : `https://wa.me/?text=${message}`;
+            const url = numero
+                ? `https://wa.me/${numero.replace(/\D/g, '')}?text=${message}`
+                : `https://wa.me/?text=${message}`;
             window.open(url, '_blank');
         }
     </script>

@@ -943,6 +943,31 @@ app.delete('/api/conges/:id', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
+// Sauvegarde locale datée dans /data/backups/
+app.post('/api/admin/backup-local', requireAuth, (req, res) => {
+    try {
+        const dbDir = path.dirname(DB_PATH);
+        const backupDir = path.join(dbDir, 'backups');
+        if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}-${String(now.getMinutes()).padStart(2, '0')}`;
+        const backupFile = path.join(backupDir, `paie_mali_${stamp}.db`);
+
+        fs.copyFileSync(DB_PATH, backupFile);
+
+        // Optionnel : ne garder que les 10 dernières sauvegardes
+        const files = fs.readdirSync(backupDir).filter(f => f.startsWith('paie_mali_')).sort();
+        while (files.length > 10) {
+            fs.unlinkSync(path.join(backupDir, files.shift()));
+        }
+
+        res.json({ message: 'Sauvegarde créée', file: backupFile });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // ============================================
 // 5. DÉMARRAGE
 // ============================================
