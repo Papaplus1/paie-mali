@@ -558,6 +558,23 @@
                     </tbody>
                 </table>
 
+                <!-- Coordonnées DGI -->
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-4">
+                    <h4 class="font-semibold text-slate-700 mb-2">Coordonnées du compte DGI (télépaiement)</h4>
+                    <ul class="text-sm text-slate-600 space-y-1">
+                        <li><strong>Banque :</strong> ${data.compteDGI.banque}</li>
+                        <li><strong>Code banque :</strong> ${data.compteDGI.codeBanque}</li>
+                        <li><strong>Code guichet :</strong> ${data.compteDGI.codeGuichet}</li>
+                        <li><strong>Numéro de compte :</strong> ${data.compteDGI.numeroCompte}</li>
+                        <li><strong>RIB :</strong> ${data.compteDGI.rib}</li>
+                        <li><strong>IBAN :</strong> ${data.compteDGI.iban}</li>
+                        <li><strong>Intitulé :</strong> ${data.compteDGI.intitule}</li>
+                    </ul>
+                    <p class="text-xs text-slate-400 mt-3">
+                        Le paiement doit être effectué avant le ${data.dateLimite} via la plateforme E-Impôt ou par virement bancaire.
+                    </p>
+                </div>
+
                 <!-- Section INPS / CANAM -->
                 <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
                     <h4 class="font-semibold text-emerald-800 mb-2">🏥 Cotisations sociales — INPS / CANAM</h4>
@@ -607,23 +624,6 @@
                             Les cotisations INPS et AMO sont recouvrées par l'INPS pour le secteur privé [citation:5][citation:6].
                         </p>
                     </div>
-                </div>
-
-                <!-- Coordonnées DGI -->
-                <div class="bg-slate-50 border border-slate-200 rounded-lg p-4">
-                    <h4 class="font-semibold text-slate-700 mb-2">Coordonnées du compte DGI (télépaiement)</h4>
-                    <ul class="text-sm text-slate-600 space-y-1">
-                        <li><strong>Banque :</strong> ${data.compteDGI.banque}</li>
-                        <li><strong>Code banque :</strong> ${data.compteDGI.codeBanque}</li>
-                        <li><strong>Code guichet :</strong> ${data.compteDGI.codeGuichet}</li>
-                        <li><strong>Numéro de compte :</strong> ${data.compteDGI.numeroCompte}</li>
-                        <li><strong>RIB :</strong> ${data.compteDGI.rib}</li>
-                        <li><strong>IBAN :</strong> ${data.compteDGI.iban}</li>
-                        <li><strong>Intitulé :</strong> ${data.compteDGI.intitule}</li>
-                    </ul>
-                    <p class="text-xs text-slate-400 mt-3">
-                        Le paiement doit être effectué avant le ${data.dateLimite} via la plateforme E-Impôt ou par virement bancaire.
-                    </p>
                 </div>
             `;
         }
