@@ -665,6 +665,12 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             JOIN employes e ON d.employe_id = e.id
             WHERE d.paie_id = ?
         `).all(req.params.paieId);
+        
+        // Totaux INPS / AMO
+        let totalInpsSalarie = 0;
+        let totalInpsPatronal = 0;
+        let totalAmoSalarie = 0;
+        let totalAmoPatronal = 0;
 
         // Totaux
         let totalITS = 0;
@@ -679,6 +685,11 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             totalTFP += d.tfp || 0;
             totalTEJ += d.tej || 0;
             totalTL += d.tl || 0;
+
+            totalInpsSalarie += d.inps_salarie || 0;
+            totalInpsPatronal += d.inps_patronal || 0;
+            totalAmoSalarie += d.amo_salarie || 0;
+            totalAmoPatronal += d.amo_patronal || 0;
         }
 
         const totalPatronalDGI = totalCFE + totalTFP + totalTEJ + totalTL;
@@ -706,6 +717,15 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             totalTL,
             totalPatronalDGI,
             totalDGI,
+
+            totalInpsSalarie,
+            totalInpsPatronal,
+            totalAmoSalarie,
+            totalAmoPatronal,
+            totalINPS: totalInpsSalarie + totalInpsPatronal,
+            totalAMO: totalAmoSalarie + totalAmoPatronal,
+            totalCotisationsSociales: totalInpsSalarie + totalInpsPatronal + totalAmoSalarie + totalAmoPatronal,
+            
             dateLimite,
             compteDGI: {
                 banque: 'BMS SA (Banque Malienne de Solidarité)',
