@@ -14,17 +14,15 @@ const JWT_SECRET = process.env.JWT_SECRET || 'paie-mali-jwt-secret-2026';
 const PDF_SECRET = process.env.PDF_SECRET || 'paie-mali-pdf-secret-2026';
 
 const helmet = require('helmet');
-
 const fs = require('fs');
-
 const { calculerPaieComplete } = require('./calculs');
 
 const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
-// Sécurité : Helmet + HSTS
+
 app.use(helmet({
-    contentSecurityPolicy: false, // Désactivé pour Tailwind CDN
+    contentSecurityPolicy: false,
     hsts: {
         maxAge: 31536000,
         includeSubDomains: true,
@@ -32,7 +30,6 @@ app.use(helmet({
     }
 }));
 
-// Forcer HTTPS en production
 if (process.env.NODE_ENV === 'production') {
     app.use((req, res, next) => {
         if (req.headers['x-forwarded-proto'] !== 'https') {
@@ -43,15 +40,14 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 const nodemailer = require('nodemailer');
-
-// Configuration du transporteur email (exemple avec Gmail)
 const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
-        user: process.env.EMAIL_USER, // ex: krasotashop24@gmail.com
-        pass: process.env.EMAIL_PASS  // mot de passe d'application Gmail (pas le mot de passe du compte)
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
     }
 });
+
 // ============================================
 // BASE DE DONNÉES
 // ============================================
@@ -61,15 +57,18 @@ const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.pragma('busy_timeout = 5000');
 
-// Initialisation automatique si la base est vide
 const tableExist = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='entreprises'").get();
 if (!tableExist && fs.existsSync('schema.sql')) {
     const schema = fs.readFileSync('schema.sql', 'utf8');
     db.exec(schema);
     console.log('✅ Base de données initialisée automatiquement');
 }
-// S'assurer que la limite du plan Gratuit est à 3 employés (après création des tables)
+
+// S'assurer que la limite du plan Gratuit est à 3 employés
 db.prepare("UPDATE plans SET max_employes = 3 WHERE nom = 'Gratuit'").run();
+
+// Supprimer les paies vides créées par d'anciens bugs
+db.prepare("DELETE FROM paies WHERE id NOT IN (SELECT DISTINCT paie_id FROM details_paie)").run();
 
 // ============================================
 // MIDDLEWARES GÉNÉRAUX
@@ -78,7 +77,6 @@ db.prepare("UPDATE plans SET max_employes = 3 WHERE nom = 'Gratuit'").run();
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static('public'));
 
-// Dossier des sessions : /data sur Render, dossier courant en local
 const SESSION_DIR = process.env.SESSION_DIR || (fs.existsSync('/data') ? '/data' : '.');
 const SQLiteStore = require('better-sqlite3-session-store')(session);
 
@@ -87,7 +85,7 @@ app.use(session({
         client: db,
         expired: {
             clear: true,
-            intervalMs: 900000 // 15 minutes
+            intervalMs: 900000
         }
     }),
     secret: process.env.SESSION_SECRET || 'paie-mali-secret-2026',
@@ -96,19 +94,24 @@ app.use(session({
     cookie: { maxAge: 24 * 60 * 60 * 1000 }
 }));
 
-// Compter les jours d'absence d'un employé sur un mois donné
-function compterJoursAbsence(employeId, mois, annee) {
-    // Analyse manuelle du mois pour éviter les erreurs de format
-    const moisMap = {
-        'Janvier': 1, 'Février': 2, 'Mars': 3, 'Avril': 4, 'Mai': 5, 'Juin': 6,
-        'Juillet': 7, 'Août': 8, 'Septembre': 9, 'Octobre': 10, 'Novembre': 11, 'Décembre': 12
-    };
-    const moisNum = moisMap[mois] || parseInt(mois, 10);
-    if (!moisNum || !annee) return 0;
+// ============================================
+// FONCTIONS UTILITAIRES
+// ============================================
 
-    const debutMois = `${annee}-${String(moisNum).padStart(2, '0')}-01`;
-    const dernierJour = new Date(annee, moisNum, 0).getDate();
-    const finMois = `${annee}-${String(moisNum).padStart(2, '0')}-${dernierJour}`;
+function compterJoursAbsence(employeId, mois, annee) {
+    const moisMap = {
+        'janvier': 1, 'fevrier': 2, 'février': 2, 'mars': 3, 'avril': 4, 'mai': 5,
+        'juin': 6, 'juillet': 7, 'aout': 8, 'août': 8,
+        'septembre': 9, 'octobre': 10, 'novembre': 11, 'decembre': 12, 'décembre': 12
+    };
+    const cle = String(mois || '').trim().toLowerCase();
+    const moisNum = moisMap[cle] || parseInt(mois, 10);
+    const anneeNum = parseInt(annee, 10);
+    if (!moisNum || !anneeNum) return 0;
+
+    const debutMois = `${anneeNum}-${String(moisNum).padStart(2, '0')}-01`;
+    const dernierJour = new Date(anneeNum, moisNum, 0).getDate();
+    const finMois = `${anneeNum}-${String(moisNum).padStart(2, '0')}-${String(dernierJour).padStart(2, '0')}`;
 
     const conges = db.prepare(`
         SELECT date_debut, date_fin FROM conges
@@ -118,22 +121,28 @@ function compterJoursAbsence(employeId, mois, annee) {
 
     let jours = 0;
     for (const c of conges) {
-        // Analyse manuelle des dates au format YYYY-MM-DD
         const [d1, m1, y1] = c.date_debut.split('-').map(Number);
         const [d2, m2, y2] = c.date_fin.split('-').map(Number);
         const debut = new Date(y1, m1 - 1, d1);
         const fin = new Date(y2, m2 - 1, d2);
-
         if (isNaN(debut.getTime()) || isNaN(fin.getTime())) continue;
 
-        const debutEffectif = debut > new Date(debutMois) ? debut : new Date(debutMois);
-        const finEffective = fin < new Date(finMois) ? fin : new Date(finMois);
-        
-        if (debutEffectif <= finEffective) {
-            jours += Math.floor((finEffective - debutEffectif) / (1000 * 60 * 60 * 24)) + 1;
+        const debutEff = debut > new Date(debutMois) ? debut : new Date(debutMois);
+        const finEff = fin < new Date(finMois) ? fin : new Date(finMois);
+        if (debutEff <= finEff) {
+            jours += Math.floor((finEff - debutEff) / (1000 * 60 * 60 * 24)) + 1;
         }
     }
     return jours;
+}
+
+function moisEnNombre(mois) {
+    const map = {
+        'janvier': 1, 'fevrier': 2, 'février': 2, 'mars': 3, 'avril': 4, 'mai': 5,
+        'juin': 6, 'juillet': 7, 'aout': 8, 'août': 8,
+        'septembre': 9, 'octobre': 10, 'novembre': 11, 'decembre': 12, 'décembre': 12
+    };
+    return map[String(mois || '').trim().toLowerCase()] || null;
 }
 
 // ============================================
@@ -156,13 +165,13 @@ app.get('/api/test', (req, res) => {
 });
 
 // ============================================
-// 2. ROUTES D'AUTHENTIFICATION (PUBLIQUES)
+// 2. ROUTES D'AUTHENTIFICATION
 // ============================================
 
-// Inscription
 app.post('/api/auth/inscription', async (req, res) => {
     try {
-        const { nom, email, mot_de_passe, nif } = req.body;
+        const { nom, mot_de_passe, nif } = req.body;
+        const email = String(req.body.email || '').trim().toLowerCase();
 
         const nomRegex = /^[A-Za-zÀ-ÿ0-9\s.\-'&]{2,100}$/;
         const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
@@ -180,13 +189,11 @@ app.post('/api/auth/inscription', async (req, res) => {
             return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 6 caractères' });
         }
 
-        // Vérifier email
-        const existeEmail = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email);
+        const existeEmail = db.prepare('SELECT id FROM entreprises WHERE LOWER(email) = ?').get(email);
         if (existeEmail) {
             return res.status(409).json({ error: 'Cet email est déjà utilisé' });
         }
 
-        // Vérifier NIF (empêche de créer plusieurs comptes avec le même NIF)
         const existeNif = db.prepare('SELECT id FROM entreprises WHERE nif = ?').get(nif);
         if (existeNif) {
             return res.status(409).json({ error: 'Ce NIF est déjà associé à un compte existant' });
@@ -211,18 +218,17 @@ app.post('/api/auth/inscription', async (req, res) => {
     }
 });
 
-// Connexion
 app.post('/api/auth/connexion', async (req, res) => {
     try {
-        const { email, mot_de_passe } = req.body;
+        const { mot_de_passe } = req.body;
+        const email = String(req.body.email || '').trim().toLowerCase();
+
         if (!email || !mot_de_passe) {
             return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
         }
 
-        const emailNorm = email.trim().toLowerCase();
-
         // 1. Chercher dans entreprises
-        const user = db.prepare('SELECT * FROM entreprises WHERE LOWER(email) = ?').get(emailNorm);
+        const user = db.prepare('SELECT * FROM entreprises WHERE LOWER(email) = ?').get(email);
         if (user) {
             const ok = await bcrypt.compare(mot_de_passe, user.mot_de_passe);
             if (!ok) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
@@ -244,7 +250,7 @@ app.post('/api/auth/connexion', async (req, res) => {
         }
 
         // 2. Chercher dans utilisateurs (comptables)
-        const utilisateur = db.prepare('SELECT * FROM utilisateurs WHERE LOWER(email) = ?').get(emailNorm);
+        const utilisateur = db.prepare('SELECT * FROM utilisateurs WHERE LOWER(email) = ?').get(email);
         if (!utilisateur) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
 
         const ok = await bcrypt.compare(mot_de_passe, utilisateur.mot_de_passe);
@@ -271,11 +277,10 @@ app.post('/api/auth/connexion', async (req, res) => {
     }
 });
 
-// Demander un code
 app.post('/api/auth/mot-de-passe-oublie', async (req, res) => {
-    const { email } = req.body;
-    const user = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email)
-        || db.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(email);
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const user = db.prepare('SELECT id FROM entreprises WHERE LOWER(email) = ?').get(email)
+        || db.prepare('SELECT id FROM utilisateurs WHERE LOWER(email) = ?').get(email);
     if (!user) return res.status(404).json({ error: 'Email introuvable' });
 
     const code = Math.floor(100000 + Math.random() * 900000).toString();
@@ -284,7 +289,6 @@ app.post('/api/auth/mot-de-passe-oublie', async (req, res) => {
     db.prepare('DELETE FROM reinitialisations WHERE email = ?').run(email);
     db.prepare('INSERT INTO reinitialisations (email, code, expire_at) VALUES (?, ?, ?)').run(email, code, expire);
 
-        // Envoyer l'email
     try {
         await transporter.sendMail({
             from: `"Paie Mali" <${process.env.EMAIL_USER}>`,
@@ -299,33 +303,31 @@ app.post('/api/auth/mot-de-passe-oublie', async (req, res) => {
     }
 });
 
-// Réinitialiser
 app.post('/api/auth/reinitialiser', async (req, res) => {
-    const { email, code, nouveau_mdp } = req.body;
-    const row = db.prepare('SELECT * FROM reinitialisations WHERE email = ? AND code = ?').get(email, code);
+    const email = String(req.body.email || '').trim().toLowerCase();
+    const { code, nouveau_mdp } = req.body;
+    const row = db.prepare('SELECT * FROM reinitialisations WHERE LOWER(email) = ? AND code = ?').get(email, code);
     if (!row) return res.status(400).json({ error: 'Code invalide' });
     if (new Date(row.expire_at) < new Date()) return res.status(400).json({ error: 'Code expiré' });
 
     const hash = await bcrypt.hash(nouveau_mdp, 10);
 
-    const e = db.prepare('SELECT id FROM entreprises WHERE email = ?').get(email);
+    const e = db.prepare('SELECT id FROM entreprises WHERE LOWER(email) = ?').get(email);
     if (e) {
         db.prepare('UPDATE entreprises SET mot_de_passe = ? WHERE id = ?').run(hash, e.id);
     } else {
-        db.prepare('UPDATE utilisateurs SET mot_de_passe = ? WHERE email = ?').run(hash, email);
+        db.prepare('UPDATE utilisateurs SET mot_de_passe = ? WHERE LOWER(email) = ?').run(hash, email);
     }
 
     db.prepare('DELETE FROM reinitialisations WHERE email = ?').run(email);
     res.json({ message: 'Mot de passe réinitialisé' });
 });
 
-// Déconnexion
 app.post('/api/auth/deconnexion', (req, res) => {
     req.session.destroy();
     res.json({ message: 'Déconnecté' });
 });
 
-// Vérifier la session en cours
 app.get('/api/auth/moi', (req, res) => {
     if (!req.session.entrepriseId) {
         return res.status(401).json({ error: 'Non connecté' });
@@ -340,12 +342,10 @@ app.get('/api/auth/moi', (req, res) => {
 // ============================================
 
 function requireAuth(req, res, next) {
-    // 1. Session web (cookie)
     if (req.session.entrepriseId) {
         return next();
     }
 
-    // 2. Token JWT (application mobile)
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
         try {
@@ -364,12 +364,13 @@ function requireAuth(req, res, next) {
 
 app.post('/api/utilisateurs', requireAuth, async (req, res) => {
     try {
-        const { nom, email, mot_de_passe } = req.body;
+        const { nom, mot_de_passe } = req.body;
+        const email = String(req.body.email || '').trim().toLowerCase();
         if (!email || !mot_de_passe) {
             return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
         }
 
-        const existe = db.prepare('SELECT id FROM utilisateurs WHERE email = ?').get(email);
+        const existe = db.prepare('SELECT id FROM utilisateurs WHERE LOWER(email) = ?').get(email);
         if (existe) return res.status(409).json({ error: 'Cet email est déjà utilisé' });
 
         const hash = await bcrypt.hash(mot_de_passe, 10);
@@ -388,7 +389,6 @@ app.post('/api/utilisateurs', requireAuth, async (req, res) => {
 // 4. ROUTES PROTÉGÉES (MÉTIER)
 // ============================================
 
-// Lister l'entreprise connectée
 app.get('/api/entreprises', requireAuth, (req, res) => {
     try {
         const row = db.prepare('SELECT id, nom, nif, adresse, email, telephone, plan_id FROM entreprises WHERE id = ?').get(req.session.entrepriseId);
@@ -398,7 +398,6 @@ app.get('/api/entreprises', requireAuth, (req, res) => {
     }
 });
 
-// Ajouter un employé
 app.post('/api/employes', requireAuth, (req, res) => {
     try {
         const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave, numero_whatsapp } = req.body;
@@ -412,6 +411,7 @@ app.post('/api/employes', requireAuth, (req, res) => {
         if (!entreprise) return res.status(404).json({ error: 'Entreprise introuvable' });
 
         const plan = db.prepare('SELECT max_employes FROM plans WHERE id = ?').get(entreprise.plan_id);
+        // Compte TOUS les employés (actifs ou retirés) pour empêcher le contournement
         const count = db.prepare('SELECT COUNT(*) as total FROM employes WHERE entreprise_id = ?').get(entreprise_id).total;
         if (count >= plan.max_employes) {
             return res.status(403).json({ error: `Limite de ${plan.max_employes} employés atteinte. Passez à un plan supérieur.` });
@@ -434,7 +434,6 @@ app.post('/api/employes', requireAuth, (req, res) => {
     }
 });
 
-// Supprimer (masquer) un employé — soft delete
 app.delete('/api/employes/:id', requireAuth, (req, res) => {
     try {
         const emp = db.prepare(
@@ -442,7 +441,6 @@ app.delete('/api/employes/:id', requireAuth, (req, res) => {
         ).get(req.params.id, req.session.entrepriseId);
         if (!emp) return res.status(404).json({ error: 'Employé introuvable' });
 
-        // Soft delete : on marque actif = 0, on ne supprime pas la ligne
         db.prepare('UPDATE employes SET actif = 0 WHERE id = ?').run(req.params.id);
         res.json({ message: 'Employé retiré de la liste (la place reste occupée)' });
     } catch (err) {
@@ -464,7 +462,6 @@ app.patch('/api/employes/:id/restaurer', requireAuth, (req, res) => {
     }
 });
 
-// Lister les employés de l'entreprise connectée
 app.get('/api/employes/:entrepriseId', requireAuth, (req, res) => {
     try {
         const rows = db.prepare('SELECT * FROM employes WHERE entreprise_id = ? AND actif = 1').all(req.session.entrepriseId);
@@ -474,7 +471,6 @@ app.get('/api/employes/:entrepriseId', requireAuth, (req, res) => {
     }
 });
 
-// Lancer le calcul de paie
 app.post('/api/paies/calculer', requireAuth, (req, res) => {
     try {
         const { mois, annee } = req.body;
@@ -484,15 +480,26 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
             return res.status(400).json({ error: 'mois et annee obligatoires' });
         }
 
+        const moisNum = moisEnNombre(mois);
+        if (!moisNum) {
+            return res.status(400).json({ error: 'Mois invalide' });
+        }
+
         const deja = db.prepare(`
             SELECT id FROM paies WHERE entreprise_id = ? AND mois = ? AND annee = ?
         `).get(entreprise_id, mois, annee);
 
         if (deja) {
-            return res.status(409).json({
-                error: `Une paie existe déjà pour ${mois} ${annee}. Utilisez-la au lieu d'en créer une nouvelle.`,
-                paie_id: deja.id
-            });
+            // Vérifier si cette paie n'est pas vide (orpheline)
+            const nbDetails = db.prepare('SELECT COUNT(*) as total FROM details_paie WHERE paie_id = ?').get(deja.id).total;
+            if (nbDetails === 0) {
+                db.prepare('DELETE FROM paies WHERE id = ?').run(deja.id);
+            } else {
+                return res.status(409).json({
+                    error: `Une paie existe déjà pour ${mois} ${annee}. Utilisez-la au lieu d'en créer une nouvelle.`,
+                    paie_id: deja.id
+                });
+            }
         }
 
         const employes = db.prepare(
@@ -511,45 +518,51 @@ app.post('/api/paies/calculer', requireAuth, (req, res) => {
         `).run(entreprise_id, mois, annee);
         const paieId = paieResult.lastInsertRowid;
 
-        const details = [];
-        for (const emp of employes) {
-            const joursAbsence = compterJoursAbsence(emp.id, mois, annee);
-            const joursTravailles = Math.max(0, 30 - joursAbsence);
-            const salaireAjuste = (emp.salaire_base / 30) * joursTravailles;
+        try {
+            const details = [];
+            for (const emp of employes) {
+                const joursAbsence = compterJoursAbsence(emp.id, mois, annee);
+                const joursTravailles = Math.max(0, 30 - joursAbsence);
+                const salaireAjuste = (emp.salaire_base / 30) * joursTravailles;
 
-            const calc = calculerPaieComplete(salaireAjuste, emp.situation_familiale, emp.nombre_enfants);
+                const calc = calculerPaieComplete(salaireAjuste, emp.situation_familiale, emp.nombre_enfants);
 
-            const insertResult = db.prepare(`
-                INSERT INTO details_paie (
-                    paie_id, employe_id, salaire_brut,
-                    inps_salarie, amo_salarie, its, salaire_net,
-                    inps_patronal, amo_patronal, cfe, tfp, tej, tl,
-                    total_charges_patronales, cout_employeur
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `).run(
-                paieId, emp.id, calc.salaireBrut,
-                calc.inpsSalarie, calc.amoSalarie, calc.its, calc.salaireNet,
-                calc.inpsPatronal, calc.amoPatronal, calc.cfe, calc.tfp, calc.tej, calc.tl,
-                calc.totalChargesPatronales, calc.coutEmployeur
-            );
+                const insertResult = db.prepare(`
+                    INSERT INTO details_paie (
+                        paie_id, employe_id, salaire_brut,
+                        inps_salarie, amo_salarie, its, salaire_net,
+                        inps_patronal, amo_patronal, cfe, tfp, tej, tl,
+                        total_charges_patronales, cout_employeur
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `).run(
+                    paieId, emp.id, Math.round(calc.salaireBrut),
+                    Math.round(calc.inpsSalarie), Math.round(calc.amoSalarie), Math.round(calc.its), Math.round(calc.salaireNet),
+                    Math.round(calc.inpsPatronal), Math.round(calc.amoPatronal), Math.round(calc.cfe), Math.round(calc.tfp),
+                    Math.round(calc.tej), Math.round(calc.tl),
+                    Math.round(calc.totalChargesPatronales), Math.round(calc.coutEmployeur)
+                );
 
-            details.push({
-                id: insertResult.lastInsertRowid,
-                employe: `${emp.prenom} ${emp.nom}`,
-                ...calc,
-                paiement_confirme: 0,
-                mode_paiement: 'non_paye'
-            });
+                details.push({
+                    id: insertResult.lastInsertRowid,
+                    employe: `${emp.prenom} ${emp.nom}`,
+                    ...calc,
+                    paiement_confirme: 0,
+                    mode_paiement: 'non_paye'
+                });
+            }
+
+            res.status(201).json({ paie_id: paieId, mois, annee, details });
+        } catch (innerErr) {
+            // Supprimer la paie vide en cas d'erreur pendant le calcul
+            db.prepare('DELETE FROM paies WHERE id = ?').run(paieId);
+            throw innerErr;
         }
-
-        res.status(201).json({ paie_id: paieId, mois, annee, details });
 
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Récupérer une paie avec ses détails
 app.get('/api/paies/:paieId', requireAuth, (req, res) => {
     try {
         const paie = db.prepare('SELECT * FROM paies WHERE id = ? AND entreprise_id = ?').get(req.params.paieId, req.session.entrepriseId);
@@ -589,17 +602,20 @@ app.get('/api/paies/:paieId', requireAuth, (req, res) => {
     }
 });
 
-// Lister les paies de l'entreprise connectée
 app.get('/api/paies/entreprise/:entrepriseId', requireAuth, (req, res) => {
     try {
-        const rows = db.prepare('SELECT * FROM paies WHERE entreprise_id = ? ORDER BY annee DESC, id DESC').all(req.session.entrepriseId);
+        const rows = db.prepare(`
+            SELECT p.* FROM paies p
+            WHERE p.entreprise_id = ?
+            AND EXISTS (SELECT 1 FROM details_paie d WHERE d.paie_id = p.id)
+            ORDER BY p.annee DESC, p.id DESC
+        `).all(req.session.entrepriseId);
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Marquer un détail de paie comme payé
 app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
     try {
         const { mode_paiement } = req.body;
@@ -619,7 +635,6 @@ app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
             WHERE id = ?
         `).run(mode_paiement, req.params.id);
 
-        // ✅ Nouveau : passer la paie à "payée" si tous les détails sont payés
         const restants = db.prepare(
             'SELECT COUNT(*) as total FROM details_paie WHERE paie_id = ? AND paiement_confirme = 0'
         ).get(detail.paie_id).total;
@@ -634,7 +649,6 @@ app.patch('/api/details-paie/:id/payer', requireAuth, (req, res) => {
     }
 });
 
-// Récupérer un détail de paie complet
 app.get('/api/details-paie/:id', requireAuth, (req, res) => {
     try {
         const detail = db.prepare(`
@@ -693,7 +707,68 @@ app.get('/api/bulletin/:id/token', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
-// Générer le bulletin de paie en PDF (côté serveur)
+
+function genererBulletinPDF(detail, res, disposition = 'attachment') {
+    const doc = new PDFDocument({ size: 'A4', margin: 40 });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition',
+        `${disposition}; filename="bulletin_${detail.prenom}_${detail.nom}.pdf"`);
+
+    doc.pipe(res);
+
+    doc.fontSize(18).fillColor('#175c52').text('Paie Mali', { align: 'center' });
+    doc.fontSize(11).fillColor('#666666').text('Bulletin de paie', { align: 'center' });
+    doc.fontSize(9).fillColor('#666666').text('Payi sɛbɛn (Bulletin de paie)', { align: 'center' });
+    doc.moveDown();
+    doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#175c52').stroke();
+    doc.moveDown();
+
+    const aujourdHui = new Date().toLocaleDateString('fr-FR', {
+        day: '2-digit', month: 'long', year: 'numeric'
+    });
+    doc.fontSize(11).fillColor('#000000');
+    doc.text(`Employé : ${detail.prenom} ${detail.nom}`);
+    doc.text(`Période : ${detail.mois} ${detail.annee}`);
+    doc.text(`Date d'édition : ${aujourdHui}`);
+    doc.moveDown();
+
+    doc.fontSize(13).fillColor('#166534').text('Ce que le salarié reçoit');
+    doc.fontSize(9).fillColor('#666666').text('Baara kɛli sara (Ce que le salarié reçoit)');
+    doc.moveDown(0.3);
+    doc.fontSize(11).fillColor('#000000');
+    doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`- INPS salarié (3,6 %) : ${detail.inps_salarie.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`- AMO salarié (3,06 %) : ${detail.amo_salarie.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`- Impôt ITS : ${detail.its.toLocaleString('fr-FR')} FCFA`);
+    doc.font('Helvetica-Bold').text(`Net à payer : ${detail.salaire_net.toLocaleString('fr-FR')} FCFA`);
+    doc.font('Helvetica');
+    doc.moveDown();
+
+    doc.fontSize(13).fillColor('#92400e').text('Charges patronales');
+    doc.moveDown(0.3);
+    doc.fontSize(11).fillColor('#000000');
+    doc.text(`INPS patronal : ${detail.inps_patronal.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`AMO patronal : ${detail.amo_patronal.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`CFE (3,5 %) : ${detail.cfe.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`TFP (2 %) : ${detail.tfp.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`TEJ (2 %) : ${detail.tej.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`TL (1 %) : ${detail.tl.toLocaleString('fr-FR')} FCFA`);
+    doc.font('Helvetica-Bold').text(`Total charges : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
+    doc.font('Helvetica');
+    doc.moveDown();
+
+    doc.fontSize(13).fillColor('#1e40af').text('Coût total employeur');
+    doc.moveDown(0.3);
+    doc.fontSize(11).fillColor('#000000');
+    doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
+    doc.text(`+ Charges patronales : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
+    doc.font('Helvetica-Bold').text(`Coût total : ${detail.cout_employeur.toLocaleString('fr-FR')} FCFA`);
+
+    doc.end();
+}
+
+// Bulletin PDF — version web (session/cookie ou Bearer)
 app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
     try {
         const detail = db.prepare(`
@@ -706,75 +781,13 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
 
         if (!detail) return res.status(404).json({ error: 'Détail introuvable' });
 
-        const doc = new PDFDocument({ size: 'A4', margin: 40 });
-
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition',
-            `attachment; filename="bulletin_${detail.prenom}_${detail.nom}.pdf"`);
-
-        doc.pipe(res);
-
-        // En-tête
-        doc.fontSize(18).fillColor('#175c52').text('Paie Mali', { align: 'center' });
-        doc.fontSize(11).fillColor('#666666').text('Bulletin de paie', { align: 'center' });
-        doc.fontSize(9).fillColor('#666666').text('Payi sɛbɛn (Bulletin de paie)', { align: 'center' });
-        doc.moveDown();
-        doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#175c52').stroke();
-        doc.moveDown();
-
-        // Infos employé
-                // Infos employé et date du jour
-        const aujourdHui = new Date().toLocaleDateString('fr-FR', {
-            day: '2-digit', month: 'long', year: 'numeric'
-        });
-        doc.fontSize(11).fillColor('#000000');
-        doc.text(`Employé : ${detail.prenom} ${detail.nom}`);
-        doc.text(`Période : ${detail.mois} ${detail.annee}`);
-        doc.text(`Date d'édition : ${aujourdHui}`);
-        doc.moveDown();
-
-        // Section salarié
-        doc.fontSize(13).fillColor('#166534').text('Ce que le salarié reçoit');
-        doc.fontSize(9).fillColor('#666666').text('Baara kɛli sara (Ce que le salarié reçoit)');
-        doc.moveDown(0.3);
-        doc.fontSize(11).fillColor('#000000');
-        doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`- INPS salarié (3,6 %) : ${detail.inps_salarie.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`- AMO salarié (3,06 %) : ${detail.amo_salarie.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`- Impôt ITS : ${detail.its.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica-Bold').text(`Net à payer : ${detail.salaire_net.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica');
-        doc.moveDown();
-
-        // Section patronale
-        doc.fontSize(13).fillColor('#92400e').text('Charges patronales');
-        doc.moveDown(0.3);
-        doc.fontSize(11).fillColor('#000000');
-        doc.text(`INPS patronal : ${detail.inps_patronal.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`AMO patronal : ${detail.amo_patronal.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`CFE (3,5 %) : ${detail.cfe.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`TFP (2 %) : ${detail.tfp.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`TEJ (2 %) : ${detail.tej.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`TL (1 %) : ${detail.tl.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica-Bold').text(`Total charges : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica');
-        doc.moveDown();
-
-        // Coût employeur
-        doc.fontSize(13).fillColor('#1e40af').text('Coût total employeur');
-        doc.moveDown(0.3);
-        doc.fontSize(11).fillColor('#000000');
-        doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`+ Charges patronales : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica-Bold').text(`Coût total : ${detail.cout_employeur.toLocaleString('fr-FR')} FCFA`);
-
-        doc.end();
+        genererBulletinPDF(detail, res, 'attachment');
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
 
-// Version mobile : token en query pour ouvrir le PDF dans le navigateur
+// Bulletin PDF — version mobile (token éphémère en query)
 app.get('/api/bulletin/:id.pdf/mobile', (req, res) => {
     try {
         const token = req.query.token;
@@ -787,7 +800,6 @@ app.get('/api/bulletin/:id.pdf/mobile', (req, res) => {
             return res.status(401).json({ error: 'Token invalide ou expiré' });
         }
 
-        // Vérifier que le token correspond bien à ce détail
         if (String(decoded.detailId) !== String(req.params.id)) {
             return res.status(403).json({ error: 'Token non valide pour ce bulletin' });
         }
@@ -802,53 +814,12 @@ app.get('/api/bulletin/:id.pdf/mobile', (req, res) => {
 
         if (!detail) return res.status(404).json({ error: 'Détail introuvable' });
 
-        const doc = new PDFDocument({ size: 'A4', margin: 40 });
-        res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition',
-            `inline; filename="bulletin_${detail.prenom}_${detail.nom}.pdf"`);
-        doc.pipe(res);
-
-        doc.fontSize(18).fillColor('#175c52').text('Paie Mali', { align: 'center' });
-        doc.fontSize(11).fillColor('#666666').text('Bulletin de paie', { align: 'center' });
-        doc.moveDown();
-        doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#175c52').stroke();
-        doc.moveDown();
-
-        const aujourdHui = new Date().toLocaleDateString('fr-FR', {
-            day: '2-digit', month: 'long', year: 'numeric'
-        });
-        doc.fontSize(11).fillColor('#000000');
-        doc.text(`Employé : ${detail.prenom} ${detail.nom}`);
-        doc.text(`Période : ${detail.mois} ${detail.annee}`);
-        doc.text(`Date d'édition : ${aujourdHui}`);
-        doc.moveDown();
-
-        doc.fontSize(13).fillColor('#166534').text('Ce que le salarié reçoit');
-        doc.fontSize(11).fillColor('#000000');
-        doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`- INPS salarié : ${detail.inps_salarie.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`- AMO salarié : ${detail.amo_salarie.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`- Impôt ITS : ${detail.its.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica-Bold').text(`Net à payer : ${detail.salaire_net.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica');
-        doc.moveDown();
-
-        doc.fontSize(13).fillColor('#92400e').text('Charges patronales');
-        doc.fontSize(11).fillColor('#000000');
-        doc.text(`INPS patronal : ${detail.inps_patronal.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`AMO patronal : ${detail.amo_patronal.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`CFE : ${detail.cfe.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`TFP : ${detail.tfp.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`TEJ : ${detail.tej.toLocaleString('fr-FR')} FCFA`);
-        doc.text(`TL : ${detail.tl.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica-Bold').text(`Total charges : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
-        doc.font('Helvetica');
-
-        doc.end();
+        genererBulletinPDF(detail, res, 'inline');
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 });
+
 // ============================================
 // ÉTAT DES IMPÔTS (ITS + taxes patronales) POUR LA DGI
 // ============================================
@@ -868,14 +839,12 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             JOIN employes e ON d.employe_id = e.id
             WHERE d.paie_id = ?
         `).all(req.params.paieId);
-        
-        // Totaux INPS / AMO
+
         let totalInpsSalarie = 0;
         let totalInpsPatronal = 0;
         let totalAmoSalarie = 0;
         let totalAmoPatronal = 0;
 
-        // Totaux
         let totalITS = 0;
         let totalCFE = 0;
         let totalTFP = 0;
@@ -898,8 +867,8 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
         const totalPatronalDGI = totalCFE + totalTFP + totalTEJ + totalTL;
         const totalDGI = totalITS + totalPatronalDGI;
 
-        // Date limite : le 15 du mois suivant
-        const moisSuivant = new Date(paie.annee, new Date(Date.parse(paie.mois + ' 1, ' + paie.annee)).getMonth() + 1, 15);
+        const moisNumImpots = moisEnNombre(paie.mois) || 1;
+        const moisSuivant = new Date(paie.annee, moisNumImpots, 15);
         const dateLimite = moisSuivant.toLocaleDateString('fr-FR');
 
         res.json({
@@ -950,13 +919,10 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
     }
 });
 
-
-// Mettre à jour les infos de l'entreprise (NIF, adresse, téléphone)
 app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
     try {
         const { nif, adresse, telephone } = req.body;
 
-        // Validation du NIF (13 caractères alphanumériques)
         if (nif) {
             const nifRegex = /^[A-Za-z0-9]{13}$/;
             if (!nifRegex.test(nif)) {
@@ -964,7 +930,6 @@ app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
             }
         }
 
-        // Validation du téléphone (8 chiffres ou +223...)
         if (telephone) {
             const telRegex = /^(\+223)?[0-9\s]{8,12}$/;
             if (!telRegex.test(telephone)) {
@@ -985,7 +950,7 @@ app.patch('/api/entreprises/moi', requireAuth, (req, res) => {
 });
 
 // ============================================
-// DÉCLARATION INPS (RÉCAPITULATIF JSON)
+// DÉCLARATION INPS
 // ============================================
 
 app.get('/api/export/inps/:paieId', requireAuth, (req, res) => {
@@ -1081,7 +1046,7 @@ app.get('/api/stats', requireAuth, (req, res) => {
 });
 
 // ============================================
-// EXPORT COMPTABLE EXCEL (.xlsx)
+// EXPORT COMPTABLE EXCEL
 // ============================================
 
 app.get('/api/export/excel/:paieId', requireAuth, async (req, res) => {
@@ -1169,6 +1134,7 @@ app.get('/api/export/excel/:paieId', requireAuth, async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
 app.get('/api/admin/backup', requireAuth, (req, res) => {
     try {
         res.download(DB_PATH, `paie_mali_backup_${Date.now()}.db`);
@@ -1181,7 +1147,6 @@ app.get('/api/admin/backup', requireAuth, (req, res) => {
 // GESTION DES CONGÉS / ABSENCES
 // ============================================
 
-// Ajouter un congé/absence
 app.post('/api/conges', requireAuth, (req, res) => {
     try {
         const { employe_id, date_debut, date_fin, type, motif } = req.body;
@@ -1189,7 +1154,6 @@ app.post('/api/conges', requireAuth, (req, res) => {
             return res.status(400).json({ error: 'Champs obligatoires manquants' });
         }
 
-        // Vérifier que l'employé appartient à l'entreprise
         const emp = db.prepare('SELECT id FROM employes WHERE id = ? AND entreprise_id = ?')
             .get(employe_id, req.session.entrepriseId);
         if (!emp) return res.status(404).json({ error: 'Employé introuvable' });
@@ -1205,7 +1169,6 @@ app.post('/api/conges', requireAuth, (req, res) => {
     }
 });
 
-// Lister les congés d'un employé
 app.get('/api/conges/:employeId', requireAuth, (req, res) => {
     try {
         const rows = db.prepare(`
@@ -1220,7 +1183,6 @@ app.get('/api/conges/:employeId', requireAuth, (req, res) => {
     }
 });
 
-// Supprimer un congé
 app.delete('/api/conges/:id', requireAuth, (req, res) => {
     try {
         const row = db.prepare(`
@@ -1237,7 +1199,6 @@ app.delete('/api/conges/:id', requireAuth, (req, res) => {
     }
 });
 
-// Sauvegarde locale datée dans /data/backups/
 app.post('/api/admin/backup-local', requireAuth, (req, res) => {
     try {
         const dbDir = path.dirname(DB_PATH);
@@ -1250,7 +1211,6 @@ app.post('/api/admin/backup-local', requireAuth, (req, res) => {
 
         fs.copyFileSync(DB_PATH, backupFile);
 
-        // Optionnel : ne garder que les 10 dernières sauvegardes
         const files = fs.readdirSync(backupDir).filter(f => f.startsWith('paie_mali_')).sort();
         while (files.length > 10) {
             fs.unlinkSync(path.join(backupDir, files.shift()));
@@ -1261,6 +1221,7 @@ app.post('/api/admin/backup-local', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
 // ============================================
 // 5. DÉMARRAGE
 // ============================================
