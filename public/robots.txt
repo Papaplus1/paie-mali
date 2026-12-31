@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /app.html
+Disallow: /api/
+Disallow: /auth.html
+
+Sitemap: https://paie-mali.com/sitemap.xml
