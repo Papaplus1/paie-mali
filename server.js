@@ -11,6 +11,7 @@ const PDFDocument = require('pdfkit');
 const ExcelJS = require('exceljs');
 const jwt = require('jsonwebtoken');
 const JWT_SECRET = process.env.JWT_SECRET || 'paie-mali-jwt-secret-2026';
+const PDF_SECRET = process.env.PDF_SECRET || 'paie-mali-pdf-secret-2026';
 
 const helmet = require('helmet');
 
@@ -649,6 +650,28 @@ app.get('/api/details-paie/:id', requireAuth, (req, res) => {
     }
 });
 
+// Générer un token éphémère (5 min) pour ouvrir un bulletin PDF depuis le mobile
+app.get('/api/bulletin/:id/token', requireAuth, (req, res) => {
+    try {
+        const detail = db.prepare(`
+            SELECT d.id FROM details_paie d
+            JOIN paies p ON d.paie_id = p.id
+            WHERE d.id = ? AND p.entreprise_id = ?
+        `).get(req.params.id, req.session.entrepriseId);
+
+        if (!detail) return res.status(404).json({ error: 'Détail introuvable' });
+
+        const token = jwt.sign(
+            { detailId: detail.id, entrepriseId: req.session.entrepriseId },
+            PDF_SECRET,
+            { expiresIn: '5m' }
+        );
+
+        res.json({ token });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // Générer le bulletin de paie en PDF (côté serveur)
 app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
     try {
@@ -738,9 +761,14 @@ app.get('/api/bulletin/:id.pdf/mobile', (req, res) => {
 
         let decoded;
         try {
-            decoded = jwt.verify(token, JWT_SECRET);
+            decoded = jwt.verify(token, PDF_SECRET);
         } catch (e) {
-            return res.status(401).json({ error: 'Token invalide' });
+            return res.status(401).json({ error: 'Token invalide ou expiré' });
+        }
+
+        // Vérifier que le token correspond bien à ce détail
+        if (String(decoded.detailId) !== String(req.params.id)) {
+            return res.status(403).json({ error: 'Token non valide pour ce bulletin' });
         }
 
         const detail = db.prepare(`
