@@ -379,7 +379,7 @@ app.get('/api/entreprises', requireAuth, (req, res) => {
 // Ajouter un employé
 app.post('/api/employes', requireAuth, (req, res) => {
     try {
-const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave, numero_whatsapp } = req.body;
+        const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_orange_money, numero_wave, numero_whatsapp } = req.body;
         const entreprise_id = req.session.entrepriseId;
 
         if (!nom || !prenom || !salaire_base) {
@@ -390,7 +390,7 @@ const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_o
         if (!entreprise) return res.status(404).json({ error: 'Entreprise introuvable' });
 
         const plan = db.prepare('SELECT max_employes FROM plans WHERE id = ?').get(entreprise.plan_id);
-        const count = db.prepare('SELECT COUNT(*) as total FROM employes WHERE entreprise_id = ? AND actif = 1').get(entreprise_id).total;
+        const count = db.prepare('SELECT COUNT(*) as total FROM employes WHERE entreprise_id = ?').get(entreprise_id).total;
         if (count >= plan.max_employes) {
             return res.status(403).json({ error: `Limite de ${plan.max_employes} employés atteinte. Passez à un plan supérieur.` });
         }
@@ -407,6 +407,36 @@ const { nom, prenom, salaire_base, situation_familiale, nombre_enfants, numero_o
         );
 
         res.status(201).json({ id: result.lastInsertRowid, message: 'Employé ajouté' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+// Supprimer (masquer) un employé — soft delete
+app.delete('/api/employes/:id', requireAuth, (req, res) => {
+    try {
+        const emp = db.prepare(
+            'SELECT id FROM employes WHERE id = ? AND entreprise_id = ?'
+        ).get(req.params.id, req.session.entrepriseId);
+        if (!emp) return res.status(404).json({ error: 'Employé introuvable' });
+
+        // Soft delete : on marque actif = 0, on ne supprime pas la ligne
+        db.prepare('UPDATE employes SET actif = 0 WHERE id = ?').run(req.params.id);
+        res.json({ message: 'Employé retiré de la liste (la place reste occupée)' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+app.patch('/api/employes/:id/restaurer', requireAuth, (req, res) => {
+    try {
+        const emp = db.prepare(
+            'SELECT id FROM employes WHERE id = ? AND entreprise_id = ?'
+        ).get(req.params.id, req.session.entrepriseId);
+        if (!emp) return res.status(404).json({ error: 'Employé introuvable' });
+
+        db.prepare('UPDATE employes SET actif = 1 WHERE id = ?').run(req.params.id);
+        res.json({ message: 'Employé restauré' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
