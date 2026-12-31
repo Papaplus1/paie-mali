@@ -200,8 +200,10 @@ app.post('/api/auth/connexion', async (req, res) => {
             return res.status(400).json({ error: 'Email et mot de passe obligatoires' });
         }
 
+        const emailNorm = email.trim().toLowerCase();
+
         // 1. Chercher dans entreprises
-        const user = db.prepare('SELECT * FROM entreprises WHERE email = ?').get(email);
+        const user = db.prepare('SELECT * FROM entreprises WHERE LOWER(email) = ?').get(emailNorm);
         if (user) {
             const ok = await bcrypt.compare(mot_de_passe, user.mot_de_passe);
             if (!ok) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
@@ -223,7 +225,7 @@ app.post('/api/auth/connexion', async (req, res) => {
         }
 
         // 2. Chercher dans utilisateurs (comptables)
-        const utilisateur = db.prepare('SELECT * FROM utilisateurs WHERE email = ?').get(email);
+        const utilisateur = db.prepare('SELECT * FROM utilisateurs WHERE LOWER(email) = ?').get(emailNorm);
         if (!utilisateur) return res.status(401).json({ error: 'Email ou mot de passe incorrect' });
 
         const ok = await bcrypt.compare(mot_de_passe, utilisateur.mot_de_passe);
