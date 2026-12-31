@@ -98,9 +98,17 @@ app.use(session({
 
 // Compter les jours d'absence d'un employé sur un mois donné
 function compterJoursAbsence(employeId, mois, annee) {
-    const moisNum = new Date(Date.parse(mois + ' 1, ' + annee)).getMonth() + 1;
+    // Analyse manuelle du mois pour éviter les erreurs de format
+    const moisMap = {
+        'Janvier': 1, 'Février': 2, 'Mars': 3, 'Avril': 4, 'Mai': 5, 'Juin': 6,
+        'Juillet': 7, 'Août': 8, 'Septembre': 9, 'Octobre': 10, 'Novembre': 11, 'Décembre': 12
+    };
+    const moisNum = moisMap[mois] || parseInt(mois, 10);
+    if (!moisNum || !annee) return 0;
+
     const debutMois = `${annee}-${String(moisNum).padStart(2, '0')}-01`;
-    const finMois = new Date(annee, moisNum, 0).toISOString().slice(0, 10);
+    const dernierJour = new Date(annee, moisNum, 0).getDate();
+    const finMois = `${annee}-${String(moisNum).padStart(2, '0')}-${dernierJour}`;
 
     const conges = db.prepare(`
         SELECT date_debut, date_fin FROM conges
@@ -110,9 +118,20 @@ function compterJoursAbsence(employeId, mois, annee) {
 
     let jours = 0;
     for (const c of conges) {
-        const debut = new Date(Math.max(new Date(c.date_debut), new Date(debutMois)));
-        const fin = new Date(Math.min(new Date(c.date_fin), new Date(finMois)));
-        jours += Math.floor((fin - debut) / (1000 * 60 * 60 * 24)) + 1;
+        // Analyse manuelle des dates au format YYYY-MM-DD
+        const [d1, m1, y1] = c.date_debut.split('-').map(Number);
+        const [d2, m2, y2] = c.date_fin.split('-').map(Number);
+        const debut = new Date(y1, m1 - 1, d1);
+        const fin = new Date(y2, m2 - 1, d2);
+
+        if (isNaN(debut.getTime()) || isNaN(fin.getTime())) continue;
+
+        const debutEffectif = debut > new Date(debutMois) ? debut : new Date(debutMois);
+        const finEffective = fin < new Date(finMois) ? fin : new Date(finMois);
+        
+        if (debutEffectif <= finEffective) {
+            jours += Math.floor((finEffective - debutEffectif) / (1000 * 60 * 60 * 24)) + 1;
+        }
     }
     return jours;
 }
