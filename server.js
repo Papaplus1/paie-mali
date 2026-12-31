@@ -729,6 +729,77 @@ app.get('/api/bulletin/:id.pdf', requireAuth, (req, res) => {
         res.status(500).json({ error: err.message });
     }
 });
+
+// Version mobile : token en query pour ouvrir le PDF dans le navigateur
+app.get('/api/bulletin/:id.pdf/mobile', (req, res) => {
+    try {
+        const token = req.query.token;
+        if (!token) return res.status(401).json({ error: 'Token requis' });
+
+        let decoded;
+        try {
+            decoded = jwt.verify(token, JWT_SECRET);
+        } catch (e) {
+            return res.status(401).json({ error: 'Token invalide' });
+        }
+
+        const detail = db.prepare(`
+            SELECT d.*, e.nom, e.prenom, p.mois, p.annee
+            FROM details_paie d
+            JOIN employes e ON d.employe_id = e.id
+            JOIN paies p ON d.paie_id = p.id
+            WHERE d.id = ? AND p.entreprise_id = ?
+        `).get(req.params.id, decoded.entrepriseId);
+
+        if (!detail) return res.status(404).json({ error: 'Détail introuvable' });
+
+        const doc = new PDFDocument({ size: 'A4', margin: 40 });
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition',
+            `inline; filename="bulletin_${detail.prenom}_${detail.nom}.pdf"`);
+        doc.pipe(res);
+
+        doc.fontSize(18).fillColor('#175c52').text('Paie Mali', { align: 'center' });
+        doc.fontSize(11).fillColor('#666666').text('Bulletin de paie', { align: 'center' });
+        doc.moveDown();
+        doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#175c52').stroke();
+        doc.moveDown();
+
+        const aujourdHui = new Date().toLocaleDateString('fr-FR', {
+            day: '2-digit', month: 'long', year: 'numeric'
+        });
+        doc.fontSize(11).fillColor('#000000');
+        doc.text(`Employé : ${detail.prenom} ${detail.nom}`);
+        doc.text(`Période : ${detail.mois} ${detail.annee}`);
+        doc.text(`Date d'édition : ${aujourdHui}`);
+        doc.moveDown();
+
+        doc.fontSize(13).fillColor('#166534').text('Ce que le salarié reçoit');
+        doc.fontSize(11).fillColor('#000000');
+        doc.text(`Salaire brut : ${detail.salaire_brut.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`- INPS salarié : ${detail.inps_salarie.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`- AMO salarié : ${detail.amo_salarie.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`- Impôt ITS : ${detail.its.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica-Bold').text(`Net à payer : ${detail.salaire_net.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica');
+        doc.moveDown();
+
+        doc.fontSize(13).fillColor('#92400e').text('Charges patronales');
+        doc.fontSize(11).fillColor('#000000');
+        doc.text(`INPS patronal : ${detail.inps_patronal.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`AMO patronal : ${detail.amo_patronal.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`CFE : ${detail.cfe.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`TFP : ${detail.tfp.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`TEJ : ${detail.tej.toLocaleString('fr-FR')} FCFA`);
+        doc.text(`TL : ${detail.tl.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica-Bold').text(`Total charges : ${detail.total_charges_patronales.toLocaleString('fr-FR')} FCFA`);
+        doc.font('Helvetica');
+
+        doc.end();
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
 // ============================================
 // ÉTAT DES IMPÔTS (ITS + taxes patronales) POUR LA DGI
 // ============================================
