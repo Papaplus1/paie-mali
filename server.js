@@ -76,6 +76,10 @@ db.prepare("DELETE FROM paies WHERE id NOT IN (SELECT DISTINCT paie_id FROM deta
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static('public'));
+app.use('/css', express.static('public/css', {
+    maxAge: '30d',
+    immutable: true,
+}));
 
 const SESSION_DIR = process.env.SESSION_DIR || (fs.existsSync('/data') ? '/data' : '.');
 const SQLiteStore = require('better-sqlite3-session-store')(session);
