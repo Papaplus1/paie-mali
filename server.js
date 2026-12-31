@@ -216,7 +216,7 @@ app.post('/api/auth/connexion', async (req, res) => {
             return res.json({
                 id: user.id,
                 nom: user.nom,
-                token,
+                token: token,
                 message: 'Connexion réussie'
             });
         }
@@ -241,7 +241,7 @@ app.post('/api/auth/connexion', async (req, res) => {
         return res.json({
             id: utilisateur.entreprise_id,
             nom: 'Comptable',
-            token,
+            token: token,
             message: 'Connexion réussie'
         });
     } catch (err) {
