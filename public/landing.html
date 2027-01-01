@@ -61,7 +61,7 @@
 
 <header class="bg-white shadow-sm sticky top-0 z-50">
     <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center relative">
-        <div class="flex items-center gap-2">
+        <a href="/" class="flex items-center gap-2">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" class="w-12 h-12">
                 <defs>
                     <linearGradient id="logo-grad" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
@@ -76,20 +76,20 @@
                 <path d="M30 26L32 28L36 23" stroke="#A7F3D0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span class="text-xl font-bold text-brand">Paie Mali</span>
-        </div>
+        </a>
 
-        <!-- Menu desktop -->
+        <!-- NAV DESKTOP (PC) : inchangée -->
         <div class="hidden md:flex items-center gap-4">
             <a href="/application-mobile.html" class="text-sm font-medium text-slate-600 hover:text-brand">Application</a>
             <a href="/guides.html" class="text-sm font-medium text-slate-600 hover:text-brand">Guides</a>
             <a href="/tarifs.html" class="text-sm font-medium text-slate-600 hover:text-brand">Tarifs</a>
             <a href="/auth.html" class="text-sm font-medium text-slate-600 hover:text-brand">Connexion</a>
-            <a href="/auth.html" class="bg-brand hover:bg-teal-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition whitespace-nowrap">
+            <a href="/auth.html" class="bg-brand hover:bg-teal-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
                 Essayer gratuitement
             </a>
         </div>
 
-        <!-- Bouton burger (mobile) -->
+        <!-- BOUTON BURGER (MOBILE UNIQUEMENT) -->
         <button id="burger-btn" onclick="toggleMenu()" class="md:hidden text-slate-700 p-2" aria-label="Menu">
             <svg id="burger-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -97,15 +97,15 @@
                 <line x1="3" y1="18" x2="21" y2="18"></line>
             </svg>
         </button>
+    </div>
 
-        <!-- Menu mobile déroulant -->
-        <div id="mobile-menu" class="hidden md:hidden absolute top-full left-0 right-0 bg-white shadow-lg border-t border-slate-100 px-4 py-4 flex flex-col gap-3">
-            <a href="/application-mobile.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Application</a>
-            <a href="/guides.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Guides</a>
-            <a href="/tarifs.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Tarifs</a>
-            <a href="/auth.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Connexion</a>
-            <a href="/auth.html" class="bg-brand text-white text-center text-sm font-semibold py-2.5 rounded-lg mt-2">Essayer gratuitement</a>
-        </div>
+    <!-- MENU MOBILE (caché par défaut, visible seulement si toggle) -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white shadow-lg border-t border-slate-100 px-4 py-4 flex flex-col gap-3">
+        <a href="/application-mobile.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Application</a>
+        <a href="/guides.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Guides</a>
+        <a href="/tarifs.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Tarifs</a>
+        <a href="/auth.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Connexion</a>
+        <a href="/auth.html" class="bg-brand text-white text-center text-sm font-semibold py-2.5 rounded-lg mt-2">Essayer gratuitement</a>
     </div>
 </header>
 
