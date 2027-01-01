@@ -9,55 +9,56 @@
     <meta name="keywords" content="prix logiciel paie Mali, tarif paie PME Mali, coût logiciel paie Bamako, abonnement paie Mali">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://paie-mali.com/tarifs.html">
-
     <meta property="og:type" content="website">
     <meta property="og:title" content="Tarifs — Paie Mali">
     <meta property="og:description" content="Gratuit jusqu'à 3 employés. Puis 2 000 FCFA/employé/mois. Sans engagement.">
     <meta property="og:url" content="https://paie-mali.com/tarifs.html">
-
     <link rel="stylesheet" href="/css/style.css">
 </head>
 <body class="bg-slate-50 text-slate-800">
 
 <header class="bg-white shadow-sm sticky top-0 z-50">
-    <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center relative">
         <a href="/" class="text-xl font-bold text-brand">Paie Mali</a>
-        <div class="flex items-center gap-4">
+        <div class="hidden md:flex items-center gap-4">
             <a href="/application-mobile.html" class="text-sm text-slate-600 hover:text-brand">Application</a>
             <a href="/guides.html" class="text-sm text-slate-600 hover:text-brand">Guides</a>
             <a href="/tarifs.html" class="text-sm font-semibold text-brand">Tarifs</a>
-            <a href="/auth.html" class="bg-brand hover:bg-teal-800 text-white text-sm font-medium px-4 py-2 rounded-lg">Essayer gratuitement</a>
+            <a href="/auth.html" class="bg-brand hover:bg-teal-800 text-white text-sm px-4 py-2 rounded-lg">Essayer gratuitement</a>
+        </div>
+        <button onclick="toggleMenu()" class="md:hidden text-slate-700 p-2" aria-label="Menu">
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </button>
+        <div id="mobile-menu" class="hidden md:hidden absolute top-full left-0 right-0 bg-white shadow-lg border-t border-slate-100 px-4 py-4 flex flex-col gap-3">
+            <a href="/application-mobile.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Application</a>
+            <a href="/guides.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Guides</a>
+            <a href="/tarifs.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Tarifs</a>
+            <a href="/auth.html" class="text-sm font-medium text-slate-700 py-2 border-b border-slate-100">Connexion</a>
+            <a href="/auth.html" class="bg-brand text-white text-center text-sm font-semibold py-2.5 rounded-lg mt-2">Essayer gratuitement</a>
         </div>
     </div>
 </header>
 
 <section class="bg-gradient-to-br from-teal-50 via-white to-sky-50 py-16 px-4 text-center">
     <div class="max-w-4xl mx-auto">
-        <span class="inline-block bg-sky-100 text-skybrand text-xs font-semibold px-3 py-1 rounded-full mb-4">
-            💰 Tarifs transparents
-        </span>
-        <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6 leading-tight">
-            Des tarifs <span class="text-brand">simples</span>, sans engagement
-        </h1>
-        <p class="text-lg text-slate-600 max-w-2xl mx-auto">
-            Payez uniquement par employé actif, par mois. Gratuit jusqu'à 3 employés. Aucune carte bancaire requise pour commencer.
-        </p>
+        <span class="inline-block bg-sky-100 text-skybrand text-xs font-semibold px-3 py-1 rounded-full mb-4">💰 Tarifs transparents</span>
+        <h1 class="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6 leading-tight">Des tarifs <span class="text-brand">simples</span>, sans engagement</h1>
+        <p class="text-lg text-slate-600 max-w-2xl mx-auto">Payez uniquement par employé actif, par mois. Gratuit jusqu'à 3 employés. Aucune carte bancaire requise pour commencer.</p>
     </div>
 </section>
 
 <section class="py-16 px-4 bg-white">
     <div class="max-w-6xl mx-auto">
         <div class="grid md:grid-cols-4 gap-6 items-stretch">
-
-            <!-- Gratuit -->
             <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
                 <div>
                     <h2 class="font-bold text-lg text-slate-800">Gratuit</h2>
                     <p class="text-sm text-slate-500 mt-1">Pour découvrir</p>
-                    <div class="mt-4 mb-6">
-                        <span class="text-3xl font-extrabold text-slate-900">0 FCFA</span>
-                        <span class="text-xs text-slate-500">/mois</span>
-                    </div>
+                    <div class="mt-4 mb-6"><span class="text-3xl font-extrabold text-slate-900">0 FCFA</span><span class="text-xs text-slate-500">/mois</span></div>
                     <ul class="space-y-2 text-sm text-slate-600 mb-6">
                         <li>✅ Jusqu'à 3 employés</li>
                         <li>✅ Calcul complet</li>
@@ -65,74 +66,48 @@
                         <li>✅ Application Android</li>
                     </ul>
                 </div>
-                <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">
-                    Commencer
-                </a>
+                <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">Commencer</a>
             </div>
-
-            <!-- Starter -->
             <div class="bg-white rounded-2xl p-6 border border-brand ring-2 ring-brand flex flex-col justify-between relative">
-                <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand text-white text-xs font-bold px-3 py-1 rounded-full">
-                    Populaire
-                </span>
+                <span class="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand text-white text-xs font-bold px-3 py-1 rounded-full">Populaire</span>
                 <div>
                     <h2 class="font-bold text-lg text-slate-800">Starter</h2>
                     <p class="text-sm text-slate-500 mt-1">Petites PME</p>
-                    <div class="mt-4 mb-6">
-                        <span class="text-3xl font-extrabold text-brand">2 000 FCFA</span>
-                        <span class="text-xs text-slate-500">/employé/mois</span>
-                    </div>
+                    <div class="mt-4 mb-6"><span class="text-3xl font-extrabold text-brand">2 000 FCFA</span><span class="text-xs text-slate-500">/employé/mois</span></div>
                     <ul class="space-y-2 text-sm text-slate-600 mb-6">
                         <li>✅ Tout le plan Gratuit</li>
                         <li>✅ Jusqu'à 20 employés</li>
                         <li>✅ Paiement OM / Wave</li>
                     </ul>
                 </div>
-                <a href="/auth.html" class="block text-center bg-brand hover:bg-teal-800 text-white font-medium py-2 rounded-lg transition text-sm">
-                    Choisir Starter
-                </a>
+                <a href="/auth.html" class="block text-center bg-brand hover:bg-teal-800 text-white font-medium py-2 rounded-lg transition text-sm">Choisir Starter</a>
             </div>
-
-            <!-- Pro -->
             <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
                 <div>
                     <h2 class="font-bold text-lg text-slate-800">Pro</h2>
                     <p class="text-sm text-slate-500 mt-1">PME en croissance</p>
-                    <div class="mt-4 mb-6">
-                        <span class="text-3xl font-extrabold text-slate-900">4 000 FCFA</span>
-                        <span class="text-xs text-slate-500">/employé/mois</span>
-                    </div>
+                    <div class="mt-4 mb-6"><span class="text-3xl font-extrabold text-slate-900">4 000 FCFA</span><span class="text-xs text-slate-500">/employé/mois</span></div>
                     <ul class="space-y-2 text-sm text-slate-600 mb-6">
                         <li>✅ Tout le plan Starter</li>
                         <li>✅ Jusqu'à 50 employés</li>
                         <li>✅ Historique avancé</li>
                     </ul>
                 </div>
-                <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">
-                    Choisir Pro
-                </a>
+                <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">Choisir Pro</a>
             </div>
-
-            <!-- Entreprise -->
             <div class="bg-white rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
                 <div>
                     <h2 class="font-bold text-lg text-slate-800">Entreprise</h2>
                     <p class="text-sm text-slate-500 mt-1">Grandes structures</p>
-                    <div class="mt-4 mb-6">
-                        <span class="text-3xl font-extrabold text-slate-900">6 000 FCFA</span>
-                        <span class="text-xs text-slate-500">/employé/mois</span>
-                    </div>
+                    <div class="mt-4 mb-6"><span class="text-3xl font-extrabold text-slate-900">6 000 FCFA</span><span class="text-xs text-slate-500">/employé/mois</span></div>
                     <ul class="space-y-2 text-sm text-slate-600 mb-6">
                         <li>✅ Tout le plan Pro</li>
                         <li>✅ Jusqu'à 200 employés</li>
                         <li>✅ Support prioritaire</li>
                     </ul>
                 </div>
-                <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">
-                    Choisir Entreprise
-                </a>
+                <a href="/auth.html" class="block text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium py-2 rounded-lg transition text-sm">Choisir Entreprise</a>
             </div>
-
         </div>
     </div>
 </section>
@@ -140,31 +115,26 @@
 <section class="py-16 px-4 bg-slate-50">
     <div class="max-w-3xl mx-auto">
         <h2 class="text-3xl font-bold text-slate-900 mb-8 text-center">Questions fréquentes</h2>
-
         <div class="space-y-6">
             <div class="bg-white p-6 rounded-2xl border border-slate-200">
                 <h3 class="font-bold text-slate-800 mb-2">Le plan Gratuit est-il vraiment gratuit ?</h3>
-                <p class="text-sm text-slate-600">Oui. Jusqu'à 3 employés actifs, vous pouvez calculer la paie et générer les bulletins PDF sans payer. Aucune carte bancaire requise.</p>
+                <p class="text-sm text-slate-600">Oui. Jusqu'à 3 employés actifs, vous pouvez calculer la paie et générer les bulletins PDF sans payer.</p>
             </div>
-
             <div class="bg-white p-6 rounded-2xl border border-slate-200">
                 <h3 class="font-bold text-slate-800 mb-2">Comment se passe le paiement ?</h3>
                 <p class="text-sm text-slate-600">Vous payez par employé actif, par mois. Contactez-nous sur WhatsApp pour passer à un plan supérieur.</p>
             </div>
-
             <div class="bg-white p-6 rounded-2xl border border-slate-200">
                 <h3 class="font-bold text-slate-800 mb-2">Puis-je changer de plan à tout moment ?</h3>
-                <p class="text-sm text-slate-600">Oui, sans engagement. Vous pouvez passer au plan supérieur ou revenir au plan Gratuit à tout moment.</p>
+                <p class="text-sm text-slate-600">Oui, sans engagement.</p>
             </div>
-
             <div class="bg-white p-6 rounded-2xl border border-slate-200">
                 <h3 class="font-bold text-slate-800 mb-2">Que se passe-t-il si je dépasse la limite d'employés ?</h3>
-                <p class="text-sm text-slate-600">Vous ne pouvez pas ajouter un employé au-delà de la limite de votre plan. Pour en ajouter plus, passez à un plan supérieur.</p>
+                <p class="text-sm text-slate-600">Vous ne pouvez pas ajouter un employé au-delà de la limite de votre plan.</p>
             </div>
-
             <div class="bg-white p-6 rounded-2xl border border-slate-200">
                 <h3 class="font-bold text-slate-800 mb-2">L'application Android est-elle incluse ?</h3>
-                <p class="text-sm text-slate-600">Oui, l'application Android est incluse dans tous les plans, y compris le plan Gratuit.</p>
+                <p class="text-sm text-slate-600">Oui, incluse dans tous les plans.</p>
             </div>
         </div>
     </div>
@@ -173,14 +143,23 @@
 <section class="py-16 px-4 bg-brand text-white text-center">
     <h2 class="text-3xl font-bold mb-4">Prêt à commencer ?</h2>
     <p class="text-teal-100 mb-8">Créez votre compte gratuitement en 1 minute.</p>
-    <a href="/auth.html" class="inline-block bg-white text-brand font-bold px-8 py-3 rounded-xl shadow-lg hover:bg-slate-50 transition text-lg">
-        Démarrer gratuitement
-    </a>
+    <a href="/auth.html" class="inline-block bg-white text-brand font-bold px-8 py-3 rounded-xl shadow-lg hover:bg-slate-50 transition text-lg">Démarrer gratuitement</a>
 </section>
 
 <footer class="bg-slate-900 text-slate-400 py-6 px-4 text-center text-xs">
-    © 2026 Paie Mali — <a href="/guides.html" class="underline hover:text-white">Guides paie Mali</a> — <a href="/application-mobile.html" class="underline hover:text-white">Application Android</a>
+    © 2026 Paie Mali — <a href="/guides.html" class="underline hover:text-white">Guides</a> — <a href="/application-mobile.html" class="underline hover:text-white">Application Android</a>
 </footer>
+
+<script>
+function toggleMenu() {
+    document.getElementById('mobile-menu').classList.toggle('hidden');
+}
+document.querySelectorAll('#mobile-menu a').forEach(link => {
+    link.addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.add('hidden');
+    });
+});
+</script>
 
 </body>
 </html>
