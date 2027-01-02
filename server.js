@@ -868,8 +868,8 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             totalAmoPatronal += d.amo_patronal || 0;
         }
 
-        const totalPatronalDGI = totalCFE + totalTFP + totalTEJ + totalTL;
-        const totalDGI = totalITS + totalPatronalDGI;
+        const totalPatronalDGI = Math.round(totalCFE + totalTFP + totalTEJ + totalTL);
+        const totalDGI = Math.round(totalITS + totalPatronalDGI);
 
         const moisNumImpots = moisEnNombre(paie.mois) || 1;
         const moisSuivant = new Date(paie.annee, moisNumImpots, 15);
@@ -880,19 +880,19 @@ app.get('/api/impots/its/:paieId', requireAuth, (req, res) => {
             paie: { mois: paie.mois, annee: paie.annee },
             details: details.map(d => ({
                 employe: `${d.prenom} ${d.nom}`,
-                its: d.its,
-                cfe: d.cfe,
-                tfp: d.tfp,
-                tej: d.tej,
-                tl: d.tl,
-                inps_salarie: d.inps_salarie,
-                amo_salarie: d.amo_salarie
+                its: Math.round(d.its || 0),
+                cfe: Math.round(d.cfe || 0),
+                tfp: Math.round(d.tfp || 0),
+                tej: Math.round(d.tej || 0),
+                tl: Math.round(d.tl || 0),
+                inps_salarie: Math.round(d.inps_salarie || 0),
+                amo_salarie: Math.round(d.amo_salarie || 0)
             })),
-            totalITS,
-            totalCFE,
-            totalTFP,
-            totalTEJ,
-            totalTL,
+            totalITS: Math.round(totalITS),
+            totalCFE: Math.round(totalCFE),
+            totalTFP: Math.round(totalTFP),
+            totalTEJ: Math.round(totalTEJ),
+            totalTL: Math.round(totalTL),
             totalPatronalDGI,
             totalDGI,
 

@@ -501,67 +501,91 @@
 
                 <!-- Détail par employé -->
                 <h4 class="font-semibold text-slate-700 mb-2">Détail par employé</h4>
-                <table class="w-full text-sm mb-6">
-                    <thead>
-                        <tr class="border-b border-slate-200 text-left text-slate-500">
-                            <th class="py-2">Employé</th>
-                            <th class="py-2 text-right">ITS</th>
-                            <th class="py-2 text-right">CFE</th>
-                            <th class="py-2 text-right">TFP</th>
-                            <th class="py-2 text-right">TEJ</th>
-                            <th class="py-2 text-right">TL</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${data.details.map(d => `
-                            <tr class="border-b border-slate-100">
-                                <td class="py-2">${d.employe}</td>
-                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.cfe.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.tfp.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.tej.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.tl.toLocaleString('fr-FR')}</td>
+                <div class="md:hidden space-y-3 mb-6">
+                    ${data.details.map(d => `
+                        <div class="bg-white border border-slate-200 rounded-xl p-4">
+                            <div class="font-semibold text-slate-800 mb-2">${d.employe}</div>
+                            <div class="grid grid-cols-2 gap-y-1 text-sm">
+                                <span class="text-slate-500">ITS</span>
+                                <span class="text-right font-mono">${Math.round(d.its || 0).toLocaleString('fr-FR')} FCFA</span>
+                                <span class="text-slate-500">CFE</span>
+                                <span class="text-right font-mono">${Math.round(d.cfe || 0).toLocaleString('fr-FR')} FCFA</span>
+                                <span class="text-slate-500">TFP</span>
+                                <span class="text-right font-mono">${Math.round(d.tfp || 0).toLocaleString('fr-FR')} FCFA</span>
+                                <span class="text-slate-500">TEJ</span>
+                                <span class="text-right font-mono">${Math.round(d.tej || 0).toLocaleString('fr-FR')} FCFA</span>
+                                <span class="text-slate-500">TL</span>
+                                <span class="text-right font-mono">${Math.round(d.tl || 0).toLocaleString('fr-FR')} FCFA</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="hidden md:block overflow-x-auto mb-6">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-left text-slate-500">
+                                <th class="py-2">Employé</th>
+                                <th class="py-2 text-right">ITS</th>
+                                <th class="py-2 text-right">CFE</th>
+                                <th class="py-2 text-right">TFP</th>
+                                <th class="py-2 text-right">TEJ</th>
+                                <th class="py-2 text-right">TL</th>
                             </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            ${data.details.map(d => `
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-2">${d.employe}</td>
+                                    <td class="py-2 text-right font-mono">${Math.round(d.its || 0).toLocaleString('fr-FR')}</td>
+                                    <td class="py-2 text-right font-mono">${Math.round(d.cfe || 0).toLocaleString('fr-FR')}</td>
+                                    <td class="py-2 text-right font-mono">${Math.round(d.tfp || 0).toLocaleString('fr-FR')}</td>
+                                    <td class="py-2 text-right font-mono">${Math.round(d.tej || 0).toLocaleString('fr-FR')}</td>
+                                    <td class="py-2 text-right font-mono">${Math.round(d.tl || 0).toLocaleString('fr-FR')}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
 
                 <!-- Détail des impôts -->
                 <h4 class="font-semibold text-slate-700 mb-2">Détail des impôts et taxes</h4>
-                <table class="w-full text-sm mb-6">
-                    <thead>
-                        <tr class="border-b border-slate-200 text-left text-slate-500">
-                            <th class="py-2">Impôt / Taxe</th>
-                            <th class="py-2 text-right">Montant</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-2">ITS (Impôt sur les Traitements et Salaires)</td>
-                            <td class="py-2 text-right font-mono">${data.totalITS.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-2">CFE (Contribution Forfaitaire Employeurs — 3,5 %)</td>
-                            <td class="py-2 text-right font-mono">${data.totalCFE.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-2">TFP (Taxe Formation Professionnelle — 2 %)</td>
-                            <td class="py-2 text-right font-mono">${data.totalTFP.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-2">TEJ (Taxe Emploi Jeunes — 2 %)</td>
-                            <td class="py-2 text-right font-mono">${data.totalTEJ.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                        <tr class="border-b border-slate-100">
-                            <td class="py-2">TL (Taxe Logement — 1 %)</td>
-                            <td class="py-2 text-right font-mono">${data.totalTL.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                        <tr class="border-t border-slate-300 font-bold">
-                            <td class="py-2">TOTAL À REVERSER À LA DGI</td>
-                            <td class="py-2 text-right font-mono text-[#0284C7]">${data.totalDGI.toLocaleString('fr-FR')} FCFA</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <div class="overflow-x-auto mb-6">
+                    <table class="w-full text-sm mb-6">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-left text-slate-500">
+                                <th class="py-2">Impôt / Taxe</th>
+                                <th class="py-2 text-right">Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">ITS (Impôt sur les Traitements et Salaires)</td>
+                                <td class="py-2 text-right font-mono">${data.totalITS.toLocaleString('fr-FR')} FCFA</td>
+                            </tr>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">CFE (Contribution Forfaitaire Employeurs — 3,5 %)</td>
+                                <td class="py-2 text-right font-mono">${data.totalCFE.toLocaleString('fr-FR')} FCFA</td>
+                            </tr>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">TFP (Taxe Formation Professionnelle — 2 %)</td>
+                                <td class="py-2 text-right font-mono">${data.totalTFP.toLocaleString('fr-FR')} FCFA</td>
+                            </tr>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">TEJ (Taxe Emploi Jeunes — 2 %)</td>
+                                <td class="py-2 text-right font-mono">${data.totalTEJ.toLocaleString('fr-FR')} FCFA</td>
+                            </tr>
+                            <tr class="border-b border-slate-100">
+                                <td class="py-2">TL (Taxe Logement — 1 %)</td>
+                                <td class="py-2 text-right font-mono">${data.totalTL.toLocaleString('fr-FR')} FCFA</td>
+                            </tr>
+                            <tr class="border-t border-slate-300 font-bold">
+                                <td class="py-2">TOTAL À REVERSER À LA DGI</td>
+                                <td class="py-2 text-right font-mono text-[#0284C7]">${data.totalDGI.toLocaleString('fr-FR')} FCFA</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </di>
 
                 <!-- Coordonnées DGI -->
                 <div class="bg-slate-50 border border-slate-200 rounded-lg p-4">
@@ -582,28 +606,30 @@
 
                 <!-- Section INPS / CANAM -->
                 <h4 class="font-semibold text-slate-700 mb-2">Cotisations par employé</h4>
-                <table class="w-full text-sm mb-6">
-                    <thead>
-                        <tr class="border-b border-slate-200 text-left text-slate-500">
-                            <th class="py-2">Employé</th>
-                            <th class="py-2 text-right">INPS sal.</th>
-                            <th class="py-2 text-right">AMO sal.</th>
-                            <th class="py-2 text-right">ITS</th>
-                            <th class="py-2 text-right">Total salarié</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${data.details.map(d => `
-                            <tr class="border-b border-slate-100">
-                                <td class="py-2">${d.employe}</td>
-                                <td class="py-2 text-right font-mono">${d.inps_salarie.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.amo_salarie.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
-                                <td class="py-2 text-right font-mono font-bold">${(d.inps_salarie + d.amo_salarie + d.its).toLocaleString('fr-FR')}</td>
+                <div class="overflow-x-auto mb-6">
+                    <table class="w-full text-sm mb-6">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-left text-slate-500">
+                                <th class="py-2">Employé</th>
+                                <th class="py-2 text-right">INPS sal.</th>
+                                <th class="py-2 text-right">AMO sal.</th>
+                                <th class="py-2 text-right">ITS</th>
+                                <th class="py-2 text-right">Total salarié</th>
                             </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            ${data.details.map(d => `
+                                <tr class="border-b border-slate-100">
+                                    <td class="py-2">${d.employe}</td>
+                                    <td class="py-2 text-right font-mono">${d.inps_salarie.toLocaleString('fr-FR')}</td>
+                                    <td class="py-2 text-right font-mono">${d.amo_salarie.toLocaleString('fr-FR')}</td>
+                                    <td class="py-2 text-right font-mono">${d.its.toLocaleString('fr-FR')}</td>
+                                    <td class="py-2 text-right font-mono font-bold">${(d.inps_salarie + d.amo_salarie + d.its).toLocaleString('fr-FR')}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
 
                 <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
                     <h4 class="font-semibold text-emerald-800 mb-2">🏥 Cotisations sociales — INPS / CANAM</h4>
